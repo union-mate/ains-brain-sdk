@@ -1,15 +1,15 @@
 ---
 name: ains-brain
-description: Gives AI agents dated long-term memory across sessions using the AINS Brain API and official TypeScript/Python SDKs (ains-brain). Use when adding user memory, storing facts from conversations, recalling current or point-in-time (as_of) facts with verbatim source_text, correcting wrong facts (never_true), or exporting/deleting end-user data.
+description: Gives AI agents dated long-term memory across sessions using the AINS Brain API and official TypeScript/Python SDKs (ains-brain). Use when adding user memory, storing facts from conversations, recalling current or point-in-time (as_of) facts with verbatim source_text, correcting wrong facts (update or never_true), sharing memory via grants, or exporting/deleting end-user data.
 ---
 
-# AINS Brain — Agent Memory Skill
+# AINS Brain — Production Agent Memory Skill
 
-Use AINS Brain whenever your agent talks to the same end users across multiple sessions and must remember dated facts accurately, track updates without losing history, cite verbatim `source_text`, and support deterministic corrections (`never_true`) and privacy exit (`export` / `delete`).
+Use AINS Brain whenever your agent talks to the same end users across multiple sessions and must keep dated facts accurate over time, track updates without losing history, cite verbatim `source_text`, and support deterministic corrections and one-call privacy exit (`export` / `delete`).
 
 ## 1. Install the Official SDK
 
-Choose the SDK matching the project language (or use plain HTTPS `curl` with zero dependencies):
+Choose the SDK matching the project language (or call plain HTTPS with zero dependencies):
 
 - **TypeScript / JavaScript (Node 18+):**
   ```bash
@@ -22,82 +22,114 @@ Choose the SDK matching the project language (or use plain HTTPS `curl` with zer
 
 Both packages are published from `https://github.com/union-mate/ains-brain-sdk` with verified build provenance (npm SLSA v1 / PyPI PEP 740 Trusted Publishing).
 
-## 2. Authentication & Environment
+## 2. Authentication, Environments & Sandbox Behavior
 
-- Read the API key from the environment variable `AINS_BRAIN_API_KEY` (never hardcode or log it).
-- **Test keys (`ainsb_test_...`)** are free, require no credit card, never hit `402`, and include a built-in `demo-user` (Mia, with dated history) for instant testing.
-- **Live keys (`ainsb_live_...`)** use prepaid credit (US\$0/month storage; `export` and `delete` are always free).
+- Read the API key from `AINS_BRAIN_API_KEY` **on the server only** (never expose keys in browser bundles or logs).
+- **Test keys (`ainsb_test_...`)** are free, require no credit card, and never hit `402`.
+  - Every end user under a test key includes the pre-seeded **Mia** demo history (e.g., `as_of: "2026-02-01T00:00:00Z"` returns Lyon vs. current Paris; `history(user_id, "demo_02")` shows her change log).
+  - Scratch data written under a test key resets after 24 hours; in sandbox mode, newly retained text stores one fact per sentence **without supersession** and ignores `occurred_at`. Use a live key to test live supersession.
+- **Live keys (`ainsb_live_...`)** use prepaid USD credit (US\$0/month storage; `delete` and grant calls are free, and `export` / `delete` are never blocked by a \$0 balance).
 - Default API base URL: `https://api-brain.ai-no-te.io` (override only for staging via `baseUrl` / `base_url`).
+- Unauthenticated health checks: `brain.status()` / `brain.health()`.
 
-## 3. Core Integration Pattern
+## 3. Session Memory Lifecycle (When to Retain & Recall)
+
+1. **Before answering a returning user (`recall`):** pass the user's current question or topic as `query` (max `1,000` chars; `limit` 1–50, default 10).
+   - Each returned `RecalledFact` has **`id`** (use `fact.id` — **not** `fact.fact_id` — when calling `correct` or `history`), `fact`, `status` (`"current"`, `"scheduled"`, or `"standing"` — treat `"standing"` facts as persistent rules for every reply), `source_text`, `said_at`, `effective_from`, and `why`.
+   - Pass `as_of` (ISO-8601 with timezone, e.g. `"2026-06-01T00:00:00Z"`) to query what was true at any past point in time.
+2. **After a user turn containing durable facts or changes (`retain`):**
+   - Retain user utterances that state preferences, addresses, roles, plans, relationships, or changes.
+   - **Skip filler turns** (`"ok"`, `"thanks"`, `"got it"`) and **do not retain assistant replies or full chat transcripts** — billing is 1 unit per 4 UTF-8 bytes rounded up (`text` max `32,000` UTF-8 bytes).
+   - Exact duplicate text is idempotent: `RetainResponse.already_stored === true` with `units: 0`.
+   - Pass `occurred_at` (ISO-8601 with timezone) when backfilling historical logs; omit it for live turns (defaults to now).
 
 ### TypeScript
 ```typescript
-import { AinsBrain, BalanceEmptyError, isPending } from "ains-brain";
+import { AinsBrain, isPending, BalanceEmptyError } from "ains-brain";
 
 const brain = new AinsBrain({ apiKey: process.env.AINS_BRAIN_API_KEY! });
 
-// 1. Store raw user text after a turn (SDK sends Idempotency-Key + retries automatically)
+// 1. Store raw user text (auto Idempotency-Key + retries on 429/5xx/network)
 const retained = await brain.retain({
-  user_id: "user-123",
+  user_id: "user_123",
   text: "We moved to 88 George St, Sydney 2000 last week.",
-  // Optional ISO-8601 timestamp with timezone:
-  // occurred_at: "2026-09-12T14:05:00Z",
+  // occurred_at: "2026-09-12T14:05:00Z", // optional zoned ISO-8601
 });
 if (isPending(retained)) {
-  await brain.waitForRequest(retained);
+  // For interactive apps, persist { request_id, idempotency_key } and poll asynchronously;
+  // for background workers, waitForRequest polls up to 420s:
+  const settled = await brain.waitForRequest(retained);
+  // Check settled.status: "stored" | "not_stored" | "review" | "pending"
 }
 
-// 2. Recall relevant current facts before answering
-const { facts } = await brain.recall({
-  user_id: "user-123",
+// 2. Recall relevant facts before answering
+const { facts, units } = await brain.recall({
+  user_id: "user_123",
   query: "Where should we ship this order?",
-  // Optional point-in-time query (ISO-8601 with timezone):
-  // as_of: "2026-06-01T00:00:00Z",
+  // as_of: "2026-06-01T00:00:00Z", // optional zoned ISO-8601
 });
-// Each fact includes: id, fact, status, source_text, said_at, effective_from, why
+// Each fact has: fact.id, fact.fact, fact.status, fact.source_text, fact.said_at, fact.why
 ```
 
 ### Python
 ```python
 import os
-from ains_brain import AinsBrain, BalanceEmptyError, is_pending
+from ains_brain import AinsBrain, is_pending, BalanceEmptyError
 
-brain = AinsBrain(api_key=os.environ["AINS_BRAIN_API_KEY"])
+with AinsBrain(api_key=os.environ["AINS_BRAIN_API_KEY"]) as brain:
+    res = brain.retain("user_123", "We moved to 88 George St, Sydney 2000 last week.")
+    if is_pending(res):
+        settled = brain.wait_for_request(res)
+        # Check settled["status"]: "stored" | "not_stored" | "review" | "pending"
 
-# 1. Store raw user text (SDK sends Idempotency-Key + retries automatically)
-res = brain.retain("user-123", "We moved to 88 George St, Sydney 2000 last week.")
-if is_pending(res):
-    brain.wait_for_request(res)
-
-# 2. Recall relevant current facts (pass as_of="2026-06-01T00:00:00Z" for historical state)
-facts = brain.recall("user-123", "Where should we ship this order?")["facts"]
+    recalled = brain.recall("user_123", "Where should we ship this order?")
+    facts = recalled["facts"]  # each item has fact["id"], fact["fact"], fact["source_text"], fact["status"]
 ```
 
-## 4. Corrections, Sharing & Privacy Exit
+## 4. Corrections, History, Listing & Multi-User Sharing
 
-- **Correct a wrong fact (`never_true`):**
-  When a user says a remembered fact was never true, call `correct` with the `fact_id` returned by `recall` and `kind: "never_true"`. It deterministically removes that fact from all future recalls and `as_of` queries.
-  - TS: `await brain.correct({ user_id, fact_id, kind: "never_true", note: "User clarified it was their sister's dog" })`
-  - Py: `brain.correct(user_id, fact_id, "never_true", note="User clarified it was their sister's dog")`
-- **Updates vs. corrections:**
-  When a user's situation *changes* (e.g. moved cities, switched plan), just call `retain` with the new message — AINS Brain automatically supersedes the old fact while keeping dated history for `as_of` queries.
-- **Cross-user sharing (opt-in grants):**
-  Grant read access with `createGrant(ownerId, { to_user_id, scope: "read" })` and recall as the grantee using `{ asUserId }` (TS) or `as_user_id=` (Py), which sends the `AINS-As-User` header. Audit access via `listAccess(ownerId)`.
-- **Privacy exit (always US\$0, never blocked by balance):**
-  - Export all data as plain JSON: `brain.exportUser(userId)` / `brain.export_user(user_id)`
-  - Hard delete with receipt: `brain.deleteUser(userId)` / `brain.delete_user(user_id)`
+- **Updates vs. corrections (`fact.id` → `fact_id`):**
+  - When a user's situation *changes*, call `retain` with the new message — AINS Brain automatically supersedes the old fact while keeping dated history.
+  - To explicitly close a fact that *was* true in the past without a replacement message, use `kind: "update"`.
+  - When a remembered fact was **never true**, call `correct` with `kind: "never_true"` (owner-only). It hides that fact from every future `recall` and `list` query.
+  - Note: `correct` can also return `202 Pending` — always check `isPending` / `is_pending`.
+  - TS: `await brain.correct({ user_id, fact_id: fact.id, kind: "never_true", note: "Clarified by user" })`
+  - Py: `brain.correct(user_id, fact["id"], "never_true", note="Clarified by user")`
+- **Fact history & full listing:**
+  - Change log (oldest-first): `brain.history(userId, fact.id)` / `brain.history(user_id, fact["id"])`.
+  - Paginated listing (pinned to first page's `as_of`): `brain.listFacts(userId, { as_of, limit, cursor })` or `brain.iterFacts(userId)` (Python: `brain.list_facts(...)` / `brain.iter_facts(...)`).
+- **Opt-in cross-user sharing (grants):**
+  - Scopes: `"read"` (recall/list/history) or `"read_write"` (adds `retain` and `"update"` corrections; **never** `"never_true"`, `export`, `delete`, or grant management). Optional zoned `expires_at`.
+  - TS: `await brain.createGrant(ownerId, { to_user_id: "bob", scope: "read", expires_at })`, `brain.listGrants(ownerId)`, `brain.revokeGrant(ownerId, grantId)` (immediate), `brain.listAccess(ownerId)`. Act as grantee via `{ asUserId: "bob" }` (`AINS-As-User` header).
+  - Py: `brain.create_grant(owner_id, "bob", "read", expires_at=...)`, `brain.list_grants(owner_id)`, `brain.revoke_grant(owner_id, grant_id)`, `brain.list_access(owner_id, limit=20)`. Act as grantee via `as_user_id="bob"`.
+- **Privacy exit (never blocked by balance):**
+  - Plain JSON export: `brain.exportUser(userId)` / `brain.export_user(user_id)`
+  - Hard delete with receipt (US\$0): `brain.deleteUser(userId)` / `brain.delete_user(user_id)`
 
-## 5. Best Practices & Guardrails
+## 5. Pending Writes (`202`) & Error Handling
 
-1. **User IDs:** Use stable opaque IDs (`user_01J...`, `vendor_acme`). Never put `@` (email addresses) in `user_id` — the API rejects `@` in user IDs.
-2. **Timestamps:** Always include a timezone offset (`Z` or `+09:00`) on `occurred_at`, `as_of`, and `expires_at`. Naive timestamps are rejected client-side before sending.
-3. **Idempotency:** The SDKs automatically generate an `Idempotency-Key` and retry transient `429` / `5xx` / network errors safely with the same key (24h replay window, charged once). If calling raw HTTP, always send `Idempotency-Key: <uuid>` on writes and metered calls.
-4. **Error handling:** Catch `BalanceEmptyError` (`402`) to alert the operator without crashing user conversations; catch `RateLimitError` (`429`) and respect `Retry-After`.
-5. **Privacy:** Never log `AINS_BRAIN_API_KEY` or raw user messages to application logs.
+Writes (`retain`, `correct`) can take up to 240s on the gateway (`writeTimeoutMs` defaults to 300s) and may answer `202 Pending` with `{ request_id, idempotency_key }`:
+- Do **not** block interactive chat turns synchronously on `waitForRequest` (420s default); persist `{ request_id, idempotency_key }` and poll `getRequest` / `get_request`.
+- Handle `RequestStatus.status`:
+  - `"stored"` — complete (check `charged`).
+  - `"not_stored"` — nothing written; safe to resend **with the same `idempotency_key`**.
+  - `"review"` — queued for operator settlement; never double-charged; do **not** resend with the same key.
+  - `"pending"` — still running; keep polling, never resend with a new key.
 
-## 6. Machine-Readable Reference
+### Error Taxonomy (All subclass `AinsBrainError` with `status`, `code`, `requestId`, `idempotencyKey`)
+- **Auto-retried by SDK (default `maxRetries: 2`, same `Idempotency-Key`):**
+  `RateLimitError` (429, honors `Retry-After`), `NotStoredError` (502), `TemporarilyUnavailableError` (503), `UnavailableError` (5xx), `IdempotencyInProgressError` (409 in flight), `ConnectionError` (network/timeout — if retries exhaust on a write, resend **only** with `err.idempotencyKey` / `err.idempotency_key`).
+- **Not retried — handle explicitly:**
+  `InvalidRequestError` (400), `AuthenticationError` (401), `BalanceEmptyError` (402 — alert operator, degrade gracefully), `ReadOnlyKeyError` (403), `NotFoundError` (404), `ConflictError` (409 — fact already closed), `IdempotencyConflictError` (409 — key reused with different body), `UnderReviewError` (409 `under_review` — check `err.firstRequestId` via `getRequest`, send new work with a new key), `TooLargeError` (413 — >64 KiB body / >32,000 B text), `AtCapacityError` (503 `at_capacity`).
+
+## 6. Validation & Security Guardrails
+
+1. **User IDs:** Must match `^[A-Za-z0-9._:-]{1,128}$` (no `@`, no spaces, no `/`). Use opaque IDs, never email addresses.
+2. **Timestamps:** Always include a timezone offset (`Z` or `+09:00`) on `occurred_at`, `as_of`, and `expires_at` (naive timestamps throw `TypeError` / `ValueError` client-side).
+3. **Privacy:** Never log `AINS_BRAIN_API_KEY` or raw user messages.
+
+## 7. Machine-Readable Reference
 
 - Full agent fact sheet: `https://brain.ai-no-te.io/llms.txt` and `https://brain.ai-no-te.io/facts.md`
 - OpenAPI 3.0 specification: `https://brain.ai-no-te.io/openapi.json`
-- SDK repository: `https://github.com/union-mate/ains-brain-sdk`
+- SDK & Sample App repository: `https://github.com/union-mate/ains-brain-sdk`

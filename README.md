@@ -1,11 +1,44 @@
-# AINS Brain SDKs
+# AINS Brain SDKs & Agent Skill
 
-Official TypeScript and Python clients for the **AINS Brain** long-term memory API, generated from the public OpenAPI 3.0 specification (`openapi/v1.json`) with automatic `Idempotency-Key` retries, `202` pending-write polling, typed errors, and `as_of` / sharing grant helpers.
+Official TypeScript and Python clients, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
 
-- **TypeScript / JavaScript (`ts/`)**: `npm install ains-brain` (Node 18+, Deno, Bun, browsers)
-- **Python (`python/`)**: `pip install ains-brain` (Python 3.11+)
-- **OpenAPI Spec**: `openapi/v1.json`
+## Install SDKs
 
-## License
+- **TypeScript / JavaScript (Node 18+):**
+  ```bash
+  npm install ains-brain
+  ```
+  Published on [npm (`ains-brain`)](https://www.npmjs.com/package/ains-brain) with SLSA v1 build provenance.
 
-MIT — see [LICENSE](./LICENSE).
+- **Python (3.11+):**
+  ```bash
+  pip install --pre ains-brain
+  ```
+  Published on [PyPI (`ains-brain`)](https://pypi.org/project/ains-brain/) via Trusted Publishing with PEP 740 attestations.
+
+## Add the Agent Skill (`SKILL.md`)
+
+Give your coding agent full instructions and best practices for integrating AINS Brain:
+
+```bash
+npx skills add union-mate/ains-brain-sdk
+```
+
+Skill source: [`skills/ains-brain/SKILL.md`](./skills/ains-brain/SKILL.md).
+
+## Runnable Sample App (`examples/concierge`)
+
+Run the **Remembering Concierge** demo in 30 seconds (Node 22.6+, works with a free `ainsb_test_...` key or live key):
+
+```bash
+cd examples/concierge
+npm install
+AINS_BRAIN_API_KEY=ainsb_test_... npm start
+```
+
+## Documentation & Spec
+
+- Docs & Quickstart: https://dev-brain.ai-no-te.io/docs/quickstart
+- OpenAPI 3.0 spec: [`openapi/v1.json`](./openapi/v1.json)
+- Security policy: [`SECURITY.md`](./SECURITY.md)
+- License: MIT ([`LICENSE`](./LICENSE))
