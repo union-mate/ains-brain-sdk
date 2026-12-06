@@ -249,19 +249,22 @@ pub struct RequestOptions {
     pub as_user_id: Option<String>,
 }
 
+#[derive(Debug, Clone)]
+pub struct ApiError {
+    pub status: u16,
+    pub code: String,
+    pub message: String,
+    pub request_id: Option<String>,
+    pub retry_after: Option<Duration>,
+    pub idempotency_key: Option<String>,
+    pub status_url: Option<String>,
+    pub first_request_id: Option<String>,
+}
+
 #[derive(Debug, Error)]
 pub enum Error {
-    #[error("ains-brain API error (HTTP {status}, code={code}): {message}")]
-    Api {
-        status: u16,
-        code: String,
-        message: String,
-        request_id: Option<String>,
-        retry_after: Option<Duration>,
-        idempotency_key: Option<String>,
-        status_url: Option<String>,
-        first_request_id: Option<String>,
-    },
+    #[error("ains-brain API error (HTTP {}, code={}): {}", .0.status, .0.code, .0.message)]
+    Api(Box<ApiError>),
     #[error("ains-brain connection error: {message}")]
     Connection {
         message: String,
@@ -281,20 +284,15 @@ impl Error {
     pub fn is_retryable(&self) -> bool {
         match self {
             Error::Connection { .. } => true,
-            Error::Api {
-                status,
-                code,
-                message,
-                ..
-            } => {
-                if code == "at_capacity" {
+            Error::Api(api) => {
+                if api.code == "at_capacity" {
                     return false;
                 }
-                if *status == 409 && code == "idempotency_conflict" {
-                    let lower = message.to_ascii_lowercase();
+                if api.status == 409 && api.code == "idempotency_conflict" {
+                    let lower = api.message.to_ascii_lowercase();
                     return lower.contains("still running") || lower.contains("is being created");
                 }
-                *status == 429 || *status >= 500
+                api.status == 429 || api.status >= 500
             }
             Error::InvalidInput(_) | Error::InvalidResponse { .. } => false,
         }
@@ -302,7 +300,7 @@ impl Error {
 
     pub fn retry_after(&self) -> Option<Duration> {
         match self {
-            Error::Api { retry_after, .. } => *retry_after,
+            Error::Api(api) => api.retry_after,
             _ => None,
         }
     }

@@ -221,7 +221,7 @@ impl AinsBrain {
                         return Ok(st);
                     }
                 }
-                Err(Error::Api { status: 404, .. }) if Instant::now() < deadline => {}
+                Err(Error::Api(ref api)) if api.status == 404 && Instant::now() < deadline => {}
                 Err(e) => return Err(e),
             }
             let rem = deadline.saturating_duration_since(Instant::now());
@@ -477,7 +477,7 @@ fn parse_api_error(
         .map(|s| s.split(&['?', '#'][..]).next().unwrap_or(s).to_string())
         .filter(|s| !s.is_empty());
 
-    Error::Api {
+    Error::Api(Box::new(ApiError {
         status,
         code,
         message,
@@ -486,7 +486,7 @@ fn parse_api_error(
         idempotency_key,
         status_url,
         first_request_id,
-    }
+    }))
 }
 
 fn parse_retry_after(h: &str) -> Option<Duration> {

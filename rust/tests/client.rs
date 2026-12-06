@@ -141,7 +141,7 @@ async fn pending_202_and_at_capacity_no_retry() {
         )
         .await
         .unwrap_err();
-    assert!(matches!(err, Error::Api { status: 503, ref code, .. } if code == "at_capacity"));
+    assert!(matches!(err, Error::Api(ref api) if api.status == 503 && api.code == "at_capacity"));
 }
 
 #[tokio::test]
