@@ -29,6 +29,11 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
+          VER=$(node -p "require('./package.json').version")
+          if npm view "ains-brain@${VER}" version >/dev/null 2>&1; then
+            echo "ains-brain@${VER} is already published on npm; skipping."
+            exit 0
+          fi
           if [[ "${GITHUB_REF_NAME}" == *"-beta"* || "${GITHUB_REF_NAME}" == *"-rc"* ]]; then
             npm publish --provenance --access public --tag beta
           else
