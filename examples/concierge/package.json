@@ -1,0 +1,16 @@
+{
+  "name": "ains-brain-concierge-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Remembering Concierge: runnable sample app showing retain, recall, as_of time-travel, never_true corrections, and privacy exit with ains-brain.",
+  "scripts": {
+    "start": "node index.ts"
+  },
+  "dependencies": {
+    "ains-brain": "^0.1.0-beta.1"
+  },
+  "engines": {
+    "node": ">=22.6.0"
+  }
+}
