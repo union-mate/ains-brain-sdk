@@ -1,6 +1,6 @@
 ---
 name: ains-brain
-description: Gives AI agents dated long-term memory across sessions using the AINS Brain API and official TypeScript/Python SDKs (ains-brain). Use when adding user memory, storing facts from conversations, recalling current or point-in-time (as_of) facts with verbatim source_text, correcting wrong facts (update or never_true), sharing memory via grants, or exporting/deleting end-user data.
+description: Gives AI agents dated long-term memory across sessions using the AINS Brain API and official TypeScript, Python, Go, and Rust SDKs (ains-brain). Use when adding user memory, storing facts from conversations, recalling current or point-in-time (as_of) facts with verbatim source_text, correcting wrong facts (update or never_true), sharing memory via grants, or exporting/deleting end-user data.
 ---
 
 # AINS Brain — Production Agent Memory Skill
@@ -19,8 +19,16 @@ Choose the SDK matching the project language (or call plain HTTPS with zero depe
   ```bash
   pip install --pre ains-brain
   ```
+- **Go (1.22+, zero external dependencies):**
+  ```bash
+  go get github.com/union-mate/ains-brain-sdk/go@v0.1.0-beta.1
+  ```
+- **Rust (2021 edition, async `tokio` + `rustls`):**
+  ```toml
+  ains-brain = { git = "https://github.com/union-mate/ains-brain-sdk", tag = "rust/v0.1.0-beta.1" }
+  ```
 
-Both packages are published from `https://github.com/union-mate/ains-brain-sdk` with verified build provenance (npm SLSA v1 / PyPI PEP 740 Trusted Publishing).
+All official SDKs are maintained in `https://github.com/union-mate/ains-brain-sdk` (TypeScript on npm with SLSA v1 provenance; Python on PyPI via PEP 740 Trusted Publishing; Go module & Rust crate tested on CI).
 
 ## 2. Authentication, Environments & Sandbox Behavior
 

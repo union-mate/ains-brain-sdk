@@ -1,6 +1,6 @@
 # AINS Brain SDKs & Agent Skill
 
-Official TypeScript and Python clients, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
+Official TypeScript, Python, Go, and Rust clients, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
 
 ## Install SDKs
 
@@ -15,6 +15,19 @@ Official TypeScript and Python clients, runnable sample app, and Agent Skill (`S
   pip install --pre ains-brain
   ```
   Published on [PyPI (`ains-brain`)](https://pypi.org/project/ains-brain/) via Trusted Publishing with PEP 740 attestations.
+
+- **Go (1.22+, zero external dependencies):**
+  ```bash
+  go get github.com/union-mate/ains-brain-sdk/go@v0.1.0-beta.1
+  ```
+  Source & quickstart: [`go/`](./go/README.md).
+
+- **Rust (2021 edition, async `tokio` + `rustls`):**
+  ```toml
+  [dependencies]
+  ains-brain = { git = "https://github.com/union-mate/ains-brain-sdk", tag = "rust/v0.1.0-beta.1" }
+  ```
+  Source & quickstart: [`rust/`](./rust/README.md).
 
 ## Add the Agent Skill (`SKILL.md`)
 
