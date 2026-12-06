@@ -1,0 +1,2 @@
+# openapi-python-client settings for ains_brain_api/ (see generate.sh).
+package_name_override: ains_brain_api

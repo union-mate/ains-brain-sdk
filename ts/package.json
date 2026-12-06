@@ -1,0 +1,54 @@
+{
+  "name": "ains-brain",
+  "version": "0.1.0-beta.1",
+  "description": "Official TypeScript / JavaScript client for the AINS Brain API: dated long-term memory for AI agents.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "ains",
+    "ains-brain",
+    "ai-memory",
+    "agent-memory",
+    "long-term-memory",
+    "sdk"
+  ],
+  "homepage": "https://brain.ai-no-te.io",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/union-mate/ains-brain-sdk.git",
+    "directory": "ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "generate": "npm --prefix codegen ci --no-audit --no-fund --silent && codegen/node_modules/.bin/openapi-typescript ../openapi/v1.json -o src/generated/schema.ts",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2"
+  }
+}

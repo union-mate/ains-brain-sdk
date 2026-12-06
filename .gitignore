@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.venv/
+.codegen-venv/
+__pycache__/
+*.pyc
+*.egg-info/
+*.tgz
+.DS_Store
