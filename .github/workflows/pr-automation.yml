@@ -1,0 +1,196 @@
+name: PR Automation (Triage, Filter & Safe Dependabot Auto-Merge)
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  triage-and-filter:
+    name: First-Pass PR Filter & Auto-Label
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect PR metadata, scope, and secret patterns (no fork checkout)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const prNumber = pr.number;
+            const author = pr.user?.login || "";
+            const isDependabot = author === "dependabot[bot]";
+            const isMaintainer = ["OWNER", "MEMBER", "COLLABORATOR"].includes(pr.author_association || "");
+
+            const files = await github.paginate(github.rest.pulls.listFiles, {
+              owner,
+              repo,
+              pull_number: prNumber,
+              per_page: 100,
+            });
+
+            const labels = new Set();
+            const warnings = [];
+            let secretHit = false;
+
+            const secretRegex = /(ainsb_live_[A-Za-z0-9_-]{8,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|npm_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]+ PRIVATE KEY-----)/;
+            const sensitivePaths = [
+              /^\.github\/workflows\//,
+              /^mcp\/server\.json$/,
+              /^glama\.json$/,
+              /^SECURITY\.md$/,
+              /^LICENSE$/,
+            ];
+
+            let totalChanges = 0;
+            for (const f of files) {
+              const p = f.filename;
+              totalChanges += (f.additions || 0) + (f.deletions || 0);
+              if (p.startsWith("mcp/")) labels.add("mcp");
+              if (p.startsWith("ts/")) labels.add("sdk:ts");
+              if (p.startsWith("python/")) labels.add("sdk:python");
+              if (p.startsWith("go/")) labels.add("sdk:go");
+              if (p.startsWith("rust/")) labels.add("sdk:rust");
+              if (p.startsWith("integrations/")) labels.add("integrations");
+              if (p.startsWith("skills/")) labels.add("skills");
+              if (p.startsWith(".github/")) labels.add("ci");
+              if (p.endsWith(".md")) labels.add("docs");
+
+              if (!isMaintainer && !isDependabot && sensitivePaths.some((rx) => rx.test(p))) {
+                warnings.push(`Touches sensitive file \`${p}\` (requires maintainer review).`);
+              }
+              if (f.patch && secretRegex.test(f.patch)) {
+                secretHit = true;
+              }
+            }
+
+            if (isDependabot) {
+              labels.add("dependencies");
+            } else if (!isMaintainer) {
+              const body = (pr.body || "").trim();
+              if (body.length < 20) {
+                warnings.push("PR description is very short — please explain what changed and how it was tested.");
+              }
+              if (files.length > 15 || totalChanges > 500) {
+                warnings.push(`Large diff (${files.length} files, ${totalChanges} changed lines) — requires maintainer review.`);
+              }
+            }
+
+            if (secretHit) {
+              labels.add("security-hold");
+              labels.add("needs-human-review");
+              warnings.unshift("**Potential credential/secret pattern detected in diff.** Remove any secret immediately and rotate it.");
+            } else if (warnings.length > 0) {
+              labels.add("needs-human-review");
+            } else if (!isDependabot && !isMaintainer) {
+              labels.add("triage:clean");
+            }
+
+            const labelColors = {
+              "mcp": "1d76db",
+              "sdk:ts": "3178c6",
+              "sdk:python": "3572a5",
+              "sdk:go": "00add8",
+              "sdk:rust": "dea584",
+              "integrations": "6f42c1",
+              "skills": "0e8a16",
+              "ci": "5319e7",
+              "docs": "0075ca",
+              "dependencies": "0366d6",
+              "triage:clean": "0e8a16",
+              "needs-human-review": "fbca04",
+              "security-hold": "d93f0b",
+            };
+
+            for (const name of labels) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner,
+                  repo,
+                  name,
+                  color: labelColors[name] || "ededed",
+                });
+              } catch (err) {
+                if (err.status !== 422) throw err;
+              }
+            }
+
+            if (labels.size > 0) {
+              await github.rest.issues.addLabels({
+                owner,
+                repo,
+                issue_number: prNumber,
+                labels: [...labels],
+              });
+            }
+
+            if (!isDependabot && (!isMaintainer || secretHit)) {
+              const marker = "<!-- ains-pr-triage -->";
+              const commentBody = [
+                marker,
+                "### Automated First-Pass PR Triage",
+                `- **Files changed:** ${files.length} (${totalChanges} lines)`,
+                `- **Labels applied:** ${[...labels].map((l) => `\`${l}\``).join(", ") || "none"}`,
+                warnings.length > 0
+                  ? `\n**Items flagged before merge:**\n${warnings.map((w) => `- ${w}`).join("\n")}`
+                  : "\n- Passed automated first-pass checks (scope, description, and secret scan). Waiting for CI and maintainer review.",
+              ].join("\n");
+
+              const existing = await github.rest.issues.listComments({
+                owner,
+                repo,
+                issue_number: prNumber,
+                per_page: 50,
+              });
+              const botComment = existing.data.find((c) => (c.body || "").includes(marker));
+              if (botComment) {
+                await github.rest.issues.updateComment({
+                  owner,
+                  repo,
+                  comment_id: botComment.id,
+                  body: commentBody,
+                });
+              } else {
+                await github.rest.issues.createComment({
+                  owner,
+                  repo,
+                  issue_number: prNumber,
+                  body: commentBody,
+                });
+              }
+            }
+
+  dependabot-auto-merge:
+    name: Auto-Approve & Queue Merge for Safe Dependabot Minor/Patch PRs
+    if: github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Label major updates for manual review
+        if: steps.metadata.outputs.update-type == 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr edit "$PR_URL" --add-label "needs-human-review"
+          gh pr comment "$PR_URL" --body "Major dependency update detected (\`${{ steps.metadata.outputs.dependency-names }}\`). Held for breaking-change review."
+
+      - name: Auto-approve and enable squash auto-merge for minor/patch updates
+        if: >
+          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr review --approve "$PR_URL"
+          gh pr merge --auto --squash "$PR_URL"

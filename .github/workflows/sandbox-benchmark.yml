@@ -3,6 +3,9 @@ name: Sandbox Verification & Latency Report ($0)
 on:
   release:
     types: [published]
+  schedule:
+    # Weekly Monday 10:00 JST (01:00 UTC)
+    - cron: "0 1 * * 1"
   workflow_dispatch:
 
 jobs:
