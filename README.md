@@ -59,6 +59,12 @@ npx skills add union-mate/ains-brain-sdk
 
 Skill source: [`skills/ains-brain/SKILL.md`](./skills/ains-brain/SKILL.md).
 
+## Framework Integrations & n8n Template
+
+Ready-to-copy adapters for **Vercel AI SDK**, **LangGraph**, **OpenAI Agents SDK**, **Google ADK**, **CrewAI**, and an importable **n8n workflow**:
+
+- [`integrations/`](./integrations/README.md)
+
 ## Runnable Sample App (`examples/concierge`)
 
 Run the **Remembering Concierge** demo in 30 seconds (Node 22.6+, works with a free `ainsb_test_...` key or live key):
