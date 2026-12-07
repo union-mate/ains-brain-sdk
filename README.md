@@ -1,6 +1,26 @@
-# AINS Brain SDKs & Agent Skill
+# AINS Brain SDKs, MCP Server & Agent Skill
 
-Official TypeScript, Python, Go, and Rust clients, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
+Official TypeScript, Python, Go, and Rust clients, **MCP server (`ains-brain-mcp`)**, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
+
+## Official MCP Server (`ains-brain-mcp`)
+
+Give Claude Desktop, Claude Code, Cursor, Windsurf, or Antigravity dated long-term memory in one command:
+
+```json
+{
+  "mcpServers": {
+    "ains-brain": {
+      "command": "npx",
+      "args": ["-y", "ains-brain-mcp"],
+      "env": {
+        "AINS_BRAIN_API_KEY": "ainsb_test_..."
+      }
+    }
+  }
+}
+```
+
+Details & registry manifest: [`mcp/`](./mcp/README.md).
 
 ## Install SDKs
 

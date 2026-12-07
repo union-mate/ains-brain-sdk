@@ -23,6 +23,10 @@ Choose the SDK matching the project language (or call plain HTTPS with zero depe
   ```bash
   go get github.com/union-mate/ains-brain-sdk/go@v0.1.0-beta.1
   ```
+- **MCP Server (Claude Desktop / Claude Code / Cursor / Windsurf / Antigravity):**
+  ```bash
+  npx -y ains-brain-mcp
+  ```
 - **Rust (2021 edition, async `tokio` + `rustls`):**
   ```toml
   ains-brain = { git = "https://github.com/union-mate/ains-brain-sdk", tag = "rust/v0.1.0-beta.1" }

@@ -1,14 +1,16 @@
-name: Publish SDKs (npm + PyPI)
+name: Publish SDKs & MCP (npm + PyPI)
 
 on:
   push:
     tags:
       - "v*"
+      - "mcp-v*"
   workflow_dispatch:
 
 jobs:
   publish-npm:
     name: Publish ains-brain to npm (with provenance)
+    if: "!startsWith(github.ref_name, 'mcp-v')"
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -40,8 +42,42 @@ jobs:
             npm publish --provenance --access public
           fi
 
+  publish-mcp-npm:
+    name: Publish ains-brain-mcp to npm (with provenance)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - name: Publish MCP server to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          if npm view "ains-brain-mcp@${VER}" version >/dev/null 2>&1; then
+            echo "ains-brain-mcp@${VER} is already published on npm; skipping."
+            exit 0
+          fi
+          if [[ "${GITHUB_REF_NAME}" == *"-beta"* || "${GITHUB_REF_NAME}" == *"-rc"* ]]; then
+            npm publish --provenance --access public --tag beta
+          else
+            npm publish --provenance --access public
+          fi
+
   publish-pypi:
     name: Publish ains-brain to PyPI (Trusted Publishing)
+    if: "!startsWith(github.ref_name, 'mcp-v')"
     runs-on: ubuntu-latest
     permissions:
       contents: read

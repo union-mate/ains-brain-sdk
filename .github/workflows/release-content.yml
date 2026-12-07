@@ -1,0 +1,47 @@
+name: Release Content Pipeline ($0)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0-beta.1"
+      publish_live:
+        description: "Publish live to Dev.to / Hashnode (false = create drafts only)"
+        type: boolean
+        default: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Generate zero-cost marketing kit (and sync Dev.to / Hashnode if secrets set)
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_TITLE: ${{ github.event.release.name || '' }}
+          RELEASE_NOTES: ${{ github.event.release.body || '' }}
+          PUBLISH_LIVE: ${{ inputs.publish_live == true && '1' || '0' }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          HASHNODE_TOKEN: ${{ secrets.HASHNODE_TOKEN }}
+          HASHNODE_PUB_ID: ${{ secrets.HASHNODE_PUB_ID }}
+          OUT_DIR: release-kit
+        run: |
+          node scripts/release-content.mjs
+          echo "## Generated Release Marketing Kit" >> "$GITHUB_STEP_SUMMARY"
+          echo '### X / Twitter Thread' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat release-kit/x-thread.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          echo '### Community Draft (Show HN / Reddit)' >> "$GITHUB_STEP_SUMMARY"
+          cat release-kit/community-draft.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-marketing-kit
+          path: release-kit/
