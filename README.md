@@ -1,5 +1,9 @@
 # AINS Brain SDKs, MCP Server & Agent Skill
 
+[![AINS Brain MCP server](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk/badges/score.svg)](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk)
+[![npm ains-brain-mcp](https://img.shields.io/npm/v/ains-brain-mcp?label=ains-brain-mcp)](https://www.npmjs.com/package/ains-brain-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+
 Official TypeScript, Python, Go, and Rust clients, **MCP server (`ains-brain-mcp`)**, runnable sample app, and Agent Skill (`SKILL.md`) for the [AINS Brain API](https://brain.ai-no-te.io) — dated long-term memory for AI agents.
 
 ## Official MCP Server (`ains-brain-mcp`)
@@ -20,7 +24,16 @@ Give Claude Desktop, Claude Code, Cursor, Windsurf, or Antigravity dated long-te
 }
 ```
 
-Details & registry manifest: [`mcp/`](./mcp/README.md).
+- **Official MCP Registry:** `io.github.union-mate/ains-brain` ([`mcp/server.json`](./mcp/server.json))
+- **npm:** [`ains-brain-mcp`](https://www.npmjs.com/package/ains-brain-mcp)
+- **Details & all 8 tools:** [`mcp/README.md`](./mcp/README.md)
+
+### Inspect on Glama
+
+You can view [AINS Brain on Glama](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk) before installing it to:
+
+- browse the server's 8 memory tools and check its quality score
+- test the server online using [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## Install SDKs
 

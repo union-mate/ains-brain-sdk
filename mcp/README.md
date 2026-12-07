@@ -1,8 +1,14 @@
 # AINS Brain MCP Server (`ains-brain-mcp`)
 
+[![AINS Brain MCP server](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk/badges/score.svg)](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk)
+
 Official **Model Context Protocol (MCP)** server for [AINS Brain](https://brain.ai-no-te.io) — dated long-term memory for AI agents with verbatim sources, point-in-time `as_of` recall, explicit corrections (`update` vs `never_true`), and 1-call GDPR export/delete.
 
 Start in 30 seconds with a **free sandbox key** (`ainsb_test_...`, no card required) from [dev-brain.ai-no-te.io](https://dev-brain.ai-no-te.io).
+
+### Inspect on Glama
+
+Visit [AINS Brain on Glama](https://glama.ai/mcp/servers/union-mate/ains-brain-sdk) to browse the server's tools, check its quality score, or test it online using [MCP Inspector](https://glama.ai/mcp/inspector).
 
 ## Quick Setup
 
