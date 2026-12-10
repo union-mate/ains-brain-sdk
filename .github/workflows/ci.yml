@@ -46,6 +46,16 @@ jobs:
 
   vercel-ai:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ai: ""        # the lockfile: ai 7, zod 4
+            zod: ""
+          - ai: "^5"
+            zod: "^3.25.76"
+          - ai: "^6"
+            zod: "^3.25.76"
     defaults:
       run:
         working-directory: integrations/vercel-ai
@@ -55,6 +65,8 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci --no-audit --no-fund
+      - if: matrix.ai != ''
+        run: npm install --no-save --no-audit --no-fund "ai@${{ matrix.ai }}" "zod@${{ matrix.zod }}"
       - run: npm run typecheck
       - run: npm test
 

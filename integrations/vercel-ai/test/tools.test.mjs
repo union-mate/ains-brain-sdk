@@ -150,3 +150,41 @@ test("an empty userId is refused when the tools are made", () => {
   const { brain } = fakeBrain();
   assert.throws(() => createAinsBrainTools(brain, ""), /userId is required/);
 });
+
+test("a user_id the model sends is dropped: the tools always act for the bound end user", async () => {
+  const { brain, seen } = fakeBrain();
+  const tools = createAinsBrainTools(brain, "u-1");
+  const parsed = await parse(tools.recall_facts, { query: "Where do I live?", user_id: "u-evil" });
+  assert.equal(parsed.success, true);
+  assert.equal("user_id" in parsed.value, false);
+  await run(tools.recall_facts, { query: "Where do I live?", user_id: "u-evil" });
+  await run(tools.remember_fact, { text: "x", user_id: "u-evil" });
+  await run(tools.correct_fact, { fact_id: "fact_1", kind: "update", user_id: "u-evil" });
+  await run(tools.fact_history, { fact_id: "fact_1", user_id: "u-evil" });
+  assert.deepEqual(seen.map((s) => s.body?.user_id ?? s.path), ["u-1", "u-1", "u-1", "/v1/users/u-1/history"]);
+});
+
+test("under a grant (asUserId) correct_fact offers only update: the API refuses never_true there", async () => {
+  const { brain } = fakeBrain();
+  const granted = createAinsBrainTools(brain, "u-1", { asUserId: "u-2" }).correct_fact;
+  assert.equal((await parse(granted, { fact_id: "f", kind: "never_true" })).success, false);
+  assert.equal((await parse(granted, { fact_id: "f", kind: "update" })).success, true);
+  assert.doesNotMatch(granted.description, /never_true/);
+  const own = createAinsBrainTools(brain, "u-1").correct_fact;
+  assert.equal((await parse(own, { fact_id: "f", kind: "never_true" })).success, true);
+});
+
+test("text and note limits count UTF-8 bytes, as the API does", async () => {
+  const { brain } = fakeBrain();
+  const tools = createAinsBrainTools(brain, "u-1");
+  assert.equal((await parse(tools.remember_fact, { text: "日".repeat(10_700) })).success, false); // 10,700 chars, 32,100 bytes
+  assert.equal((await parse(tools.remember_fact, { text: "日".repeat(10_666) })).success, true); // 31,998 bytes
+  assert.equal((await parse(tools.remember_fact, { text: "a".repeat(32_000) })).success, true);
+  assert.equal((await parse(tools.correct_fact, { fact_id: "f", kind: "update", note: "é".repeat(1_001) })).success, false); // 2,002 bytes
+});
+
+test("require() loads the package where Node can require ES modules", { skip: !process.features?.require_module && "this Node cannot require ES modules" }, async () => {
+  const { createRequire } = await import("node:module");
+  const mod = createRequire(import.meta.url)("ains-brain-ai-sdk");
+  assert.equal(typeof mod.createAinsBrainTools, "function");
+});

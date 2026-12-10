@@ -7,7 +7,7 @@ Memory tools for the [Vercel AI SDK](https://ai-sdk.dev) (`ai` 5, 6 and 7), back
 - Recall can answer as things stood on a past date (`as_of`).
 - Export and delete of one end user are free.
 
-Status: public beta; this package is in beta. `as_of`, corrections and history are in preview.
+Status: public beta; storing, recall, `as_of`, corrections and history are in preview.
 
 ## Setup
 
@@ -17,7 +17,7 @@ npm install ains-brain ains-brain-ai-sdk ai zod
 
 Get a test key (`ainsb_test_…`, free, no card) in the
 [developer console](https://dev-brain.ai-no-te.io/?ref=vercel-ai-sdk) and set `AINS_BRAIN_API_KEY`.
-Test keys reach a sandbox with a demo person. New accounts also get free live credit, no card.
+Test keys reach a sandbox with a demo person.
 
 ## Use
 
@@ -37,7 +37,8 @@ const { text } = await generateText({
 ```
 
 `"user-123"` is your own opaque id for the end user (never an email). The tools act for that one end user
-only; the model cannot pick another. Keep the API key on your server.
+only; the model cannot pick another (a `user_id` it sends is dropped). Keep the API key on your server.
+ES module; `require()` works on Node versions that can require ES modules (20.19+, 22.12+).
 
 ## Tools
 
@@ -52,7 +53,7 @@ only; the model cannot pick another. Keep the API key on your server.
 
 | Option | Does |
 |---|---|
-| `asUserId` | Another of your end users acting on this memory under a grant (`createAinsBrainTools(brain, owner, { asUserId })`). |
+| `asUserId` | Another of your end users acting on this memory under a grant (`createAinsBrainTools(brain, owner, { asUserId })`). `correct_fact` then offers only `update`: `never_true` stays with the memory's owner. |
 
 A failed call throws the `ains-brain` client's typed errors (for example `BalanceEmptyError`, `NotFoundError`).
 

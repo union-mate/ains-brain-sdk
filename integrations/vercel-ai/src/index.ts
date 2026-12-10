@@ -23,6 +23,13 @@ const time = (what: string) =>
     .optional()
     .describe(`Optional ISO-8601 time with a time zone (Z or +hh:mm), e.g. 2026-04-01T09:00:00Z: ${what}`);
 
+/** The API counts these limits in UTF-8 bytes; max() keeps a character bound in the JSON schema the model sees. */
+const utf8Bytes = (s: string) => new TextEncoder().encode(s).length;
+const bytes = (max: number, min = 0) =>
+  z.string().min(min).max(max).refine((s) => utf8Bytes(s) <= max, { message: `At most ${max} bytes of UTF-8.` });
+
+type Kind = "update" | "never_true";
+
 /**
  * The memory tools for one end user.
  *
@@ -38,13 +45,18 @@ const time = (what: string) =>
 export function createAinsBrainTools(brain: AinsBrain, userId: string, opts: AinsBrainToolsOptions = {}): AinsBrainTools {
   if (!userId) throw new Error("userId is required: the opaque id of the end user whose memory the tools use.");
   const o = (): RequestOptions | undefined => (opts.asUserId ? { asUserId: opts.asUserId } : undefined);
+  // Under a grant the API refuses never_true (it stays with the memory's owner), so it is not offered.
+  const kinds: [Kind, ...Kind[]] = opts.asUserId ? ["update"] : ["update", "never_true"];
+  const correctHow = opts.asUserId
+    ? "Mark a recalled fact, by its fact_id, as no longer true (kind 'update'; kept in history)."
+    : "Correct a recalled fact by its fact_id. kind 'update': it was true and no longer is (kept in history). kind 'never_true': it was never right (hidden everywhere); use only when the user says so themselves.";
 
   return {
     remember_fact: tool({
       description:
         "Store what the user said as long-term memory, with when it was said. A newer fact about the same thing replaces the older one; the older one stays in history.",
       inputSchema: z.object({
-        text: z.string().min(1).max(32000).describe("The user's statement or update, in their words."),
+        text: bytes(32000, 1).describe("The user's statement or update, in their words."),
         occurred_at: time("when the user said it, if not now."),
       }),
       execute: async ({ text, occurred_at }) =>
@@ -64,12 +76,11 @@ export function createAinsBrainTools(brain: AinsBrain, userId: string, opts: Ain
     }),
 
     correct_fact: tool({
-      description:
-        "Correct a recalled fact by its fact_id. kind 'update': it was true and no longer is (kept in history). kind 'never_true': it was never right (hidden everywhere); use only when the user says so themselves. To store the new value, use remember_fact.",
+      description: `${correctHow} To store the new value, use remember_fact.`,
       inputSchema: z.object({
         fact_id: z.string().min(1).describe("The fact id returned by recall_facts."),
-        kind: z.enum(["update", "never_true"]),
-        note: z.string().max(2000).optional().describe("Why, in a few words."),
+        kind: z.enum(kinds),
+        note: bytes(2000).optional().describe("Why, in a few words."),
       }),
       execute: async ({ fact_id, kind, note }) =>
         brain.correct({ user_id: userId, fact_id, kind, ...(note ? { note } : {}) }, o()),
