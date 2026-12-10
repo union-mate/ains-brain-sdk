@@ -148,11 +148,10 @@ month; the other channels are free. The language check stores a few short senten
 
 Secrets go in the repository: Settings > Secrets and variables > Actions. Never paste a token in a chat.
 
-1. **`CONTENT_PUSH_TOKEN`** first: a repository admin's fine-grained token, so the run can commit (steps below, under
-   "Letting the run commit to main"). Without it the daily job writes nothing, spends nothing, posts nothing, and fails
-   at its first step so it is seen. Fallback: allow the workflow's own token to push to `main` (a ruleset bypass for
-   GitHub Actions) and set the repository variable `DAILY_PUSH_WITH_GITHUB_TOKEN=1`. Either way, a manual run with
-   `dry_run` ticked shows what would go out without committing.
+1. **Nothing for the record.** The daily job keeps its articles and its record of posts, caps, spending and the
+   language state on the branch `daily-content`, which has no protection, so the workflow's own token pushes it. The
+   code stays on `main`. (The weekly queue still uses `CONTENT_PUSH_TOKEN` to write a URL into `main`; see "Letting
+   the run commit to main".) A manual run with `dry_run` ticked shows what would go out without committing.
 2. **`GEMINI_API_KEY`**: the writing key. Optionally the variables `DAILY_WRITER_MODEL` (the writer's id; the code has
    a default; an id with no price in `config.mjs` also needs the variables `DAILY_PRICE_IN_PER_M` and
    `DAILY_PRICE_OUT_PER_M`) and `DAILY_WRITER_THINKING_LEVEL`.

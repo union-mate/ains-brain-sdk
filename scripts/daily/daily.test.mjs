@@ -552,11 +552,14 @@ test("language check: needs a key, refuses a test key (the sandbox proves nothin
 
 // ---------------------------------------------------------------- workflow
 
-test("workflow: daily at 00:00 UTC, manual runs dry by default, commits with CONTENT_PUSH_TOKEN, language check weekly and only with its key", () => {
+test("workflow: daily at 00:00 UTC, manual runs dry by default, records on the daily-content branch, language check weekly and only with its key", () => {
   const y = readFileSync(join(REPO, ".github", "workflows", "daily-articles.yml"), "utf8");
   assert.match(y, /cron: "0 0 \* \* \*"/);
   assert.match(y, /dry_run:[\s\S]*?default: true/);
-  assert.match(y, /CONTENT_PUSH_TOKEN/);
+  // the record lives on daily-content (unprotected, so the workflow's own token can push); nothing pushes to the code branch
+  assert.match(y, /ref: daily-content\n\s+path: data/);
+  assert.match(y, /CONTENT_DIR: \$\{\{ github\.workspace \}\}\/data\/content/);
+  assert.ok(!/HEAD:\$GITHUB_REF_NAME|CONTENT_PUSH_TOKEN/.test(y), "no push to the code branch");
   assert.match(y, /AINS_PROD_TEST_KEY/);
   assert.match(y, /node --test "scripts\/daily\/\*\.test\.mjs"/);
   assert.ok(!/gemini-[a-z0-9.-]+/i.test(y.replace(/GEMINI_API_KEY/g, "")), "no writer id typed in the workflow");

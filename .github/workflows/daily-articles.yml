@@ -6,10 +6,9 @@ name: Daily articles
 # Weekly (Sunday 23:30 UTC): the production language check, only when AINS_PROD_TEST_KEY exists.
 # Run by hand from the Actions tab: dry_run (the default there) shows what would be written and posted, and calls,
 # posts and changes nothing.
-# Commits: main requires status checks, which refuse a push made with the workflow's own token. Add the
-# CONTENT_PUSH_TOKEN secret (content/README.md), or set the variable DAILY_PUSH_WITH_GITHUB_TOKEN=1 after allowing the
-# workflow's token to push. Without either, nothing is written (nothing is spent) and nothing is posted: the record of
-# posts, caps and spending lives in the committed files.
+# Records: the code comes from this branch; the articles and the record of posts, caps, spending and the language
+# state live on the unprotected branch daily-content (checked out at data/), which the workflow's own token can push.
+# If that push is refused, nothing more is spent or posted that run.
 # Never twice: every run checks out the branch's latest commit (also a re-run); X and LinkedIn post only under a marker
 # committed before posting; the other channels read their own lists first. A rerun the same day is safe.
 
@@ -42,13 +41,18 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
-      CAN_COMMIT: ${{ secrets.CONTENT_PUSH_TOKEN != '' || vars.DAILY_PUSH_WITH_GITHUB_TOKEN == '1' }}
+      CAN_COMMIT: "true"
+      CONTENT_DIR: ${{ github.workspace }}/data/content
+      DATA_BRANCH: daily-content
       RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
-          token: ${{ secrets.CONTENT_PUSH_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          ref: daily-content
+          path: data
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -58,22 +62,19 @@ jobs:
         run: |
           echo "TODAY=$(date -u +%F)" >> "$GITHUB_ENV"
           cat > "$RUNNER_TEMP/push.sh" <<'SH'
-          # commit what is staged and push it, pulling first; three tries
+          # commit the data branch's content/ and push it, pulling first; three tries
+          cd "$GITHUB_WORKSPACE/data"
+          git add -A content
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --cached --quiet; then echo "Nothing to commit."; exit 0; fi
           git commit -m "$1 [skip ci]"
           for i in 1 2 3; do
-            git pull --rebase origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            git pull --rebase origin "$DATA_BRANCH" && git push origin "HEAD:$DATA_BRANCH" && exit 0
             sleep $((i * 10))
           done
           exit 1
           SH
-      - name: Cannot commit, so nothing is written or posted
-        if: env.DRY_RUN != '1' && env.CAN_COMMIT != 'true'
-        run: |
-          echo "::error::No CONTENT_PUSH_TOKEN (and DAILY_PUSH_WITH_GITHUB_TOKEN is not 1): the run could not record what it writes, spends and posts, so it does nothing (content/README.md)."
-          exit 1
       - name: Write
         if: env.DRY_RUN == '1' || env.CAN_COMMIT == 'true'
         env:
@@ -88,9 +89,8 @@ jobs:
       - name: Commit the day's files (also after a failed write, so the day's spending is kept)
         if: always() && env.DRY_RUN != '1' && env.CAN_COMMIT == 'true'
         run: |
-          git add content/daily
           if ! bash "$RUNNER_TEMP/push.sh" "content: daily articles for $TODAY"; then
-            echo "::error::$GITHUB_REF_NAME refused the commit of today's articles. Nothing is posted until the record can be committed (content/README.md)."
+            echo "::error::$DATA_BRANCH refused the commit of today's articles. Nothing is posted until the record can be committed (content/README.md)."
             exit 1
           fi
       - name: Mark today's X and LinkedIn posts before posting them
@@ -109,7 +109,6 @@ jobs:
       - name: Commit the markers
         if: env.DRY_RUN != '1'
         run: |
-          git add content/daily
           if ! bash "$RUNNER_TEMP/push.sh" "content: mark today's X and LinkedIn posts for $TODAY"; then
             echo "::error::The markers could not be committed, so X and LinkedIn are not posted today."
             exit 1
@@ -153,9 +152,8 @@ jobs:
       - name: Commit the posted URLs (also after a failure or a cancel)
         if: always() && env.DRY_RUN != '1' && env.CAN_COMMIT == 'true'
         run: |
-          git add content/daily content/paste-pack
           if ! bash "$RUNNER_TEMP/push.sh" "content: record today's posts for $TODAY"; then
-            echo "::error::The posts went out, but $GITHUB_REF_NAME refused the commit of their URLs. Nothing is posted twice: X and LinkedIn keep their committed markers (check them by hand), and the next run reads the other channels' own lists back into the record (content/README.md)."
+            echo "::error::The posts went out, but $DATA_BRANCH refused the commit of their URLs. Nothing is posted twice: X and LinkedIn keep their committed markers (check them by hand), and the next run reads the other channels' own lists back into the record (content/README.md)."
             exit 1
           fi
       - name: Report failed posts
@@ -169,11 +167,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+      CONTENT_DIR: ${{ github.workspace }}/data/content
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref_name }}
-          token: ${{ secrets.CONTENT_PUSH_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          ref: daily-content
+          path: data
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -184,11 +186,12 @@ jobs:
         run: node scripts/daily/language-check.mjs
       - name: Commit the language state
         if: env.DRY_RUN != '1'
+        working-directory: data
         run: |
           git add content/language_state.json
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "content: production language check [skip ci]"
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME" || { echo "::error::$GITHUB_REF_NAME refused the language state commit: add CONTENT_PUSH_TOKEN (content/README.md)."; exit 1; }
+          git pull --rebase origin daily-content
+          git push origin "HEAD:daily-content" || { echo "::error::daily-content refused the language state commit."; exit 1; }
