@@ -9,19 +9,41 @@
  */
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { stripCode, words } from "../content-queue.mjs";
+import { words } from "../content-queue.mjs";
 import { OUR_HOSTS, OUR_PATHS, SITE, CONTENT_DIR, REPO, today } from "./config.mjs";
-import { bannedIn, languageClaimsIn } from "./rules.mjs";
+import { bannedIn, languageClaimsIn, spelledNumbersIn, forCheck } from "./rules.mjs";
 import { numberTokens, loadBundle } from "./bundle.mjs";
 import { langState, loadItems, loadState, updateItem, signature, nearDuplicate } from "./record.mjs";
 
-const URL_RE = /https?:\/\/[^\s)\]>"'`<]+/g;
+const URL_RE = /https?:\/\/[^\s)\]>"'`<]+/gi;
 const trimUrl = (u) => u.replace(/[.,;:!?。、）]+$/u, "");
-const FENCE = /```([\w+-]*)\n([\s\S]*?)```/g;
+// A domain written without a scheme (example.com, www.example.dev): social sites turn these into links.
+const BARE_HOST = /(?<![\w@./:-])((?:[a-z0-9-]+\.)+(?:com|net|org|io|dev|ai|app|co|jp|cn|kr|de|fr|es|br|me|xyz|info|so|sh|gg|ly|to|tv|us|uk|eu|cloud|tech|site|page|blog|link|news|online|store|run|sh))(?![\w-])/gi;
 
-export const codeBlocks = (body) => [...body.matchAll(FENCE)].map((m) => ({ lang: m[1].toLowerCase(), code: m[2] }));
+/** Markdown read the way renderers read it: fenced blocks of ``` or ~~~ (three or more; an unclosed fence runs to the
+ *  end), and indented code blocks (4 spaces or a tab after a blank line). Returns the blocks and the prose. */
+export function parseMarkdown(body) {
+  const blocks = [], prose = [], lines = String(body).split("\n");
+  let open = null, prevBlank = true;
+  for (const line of lines) {
+    if (open) {
+      if (new RegExp(`^ {0,3}${open.char === "`" ? "`" : "~"}{${open.len},}\\s*$`).test(line)) { blocks.push({ ...open, code: open.code.join("\n"), closed: true }); open = null; }
+      else open.code.push(line);
+      continue;
+    }
+    const f = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/.exec(line);
+    if (f) { open = { char: f[1][0], len: f[1].length, lang: f[2].toLowerCase(), code: [] }; prevBlank = false; continue; }
+    if (prevBlank && /^(?: {4}|\t)\S/.test(line)) blocks.push({ char: "indent", lang: "", code: line, closed: true });
+    prose.push(line);
+    prevBlank = !line.trim();
+  }
+  if (open) blocks.push({ ...open, code: open.code.join("\n"), closed: false });
+  return { blocks, prose: prose.join("\n") };
+}
+export const codeBlocks = (body) => parseMarkdown(body).blocks;
+const proseOf = (body) => parseMarkdown(body).prose;
 const withoutCommentLines = (code) => code.split("\n").filter((l) => !/^\s*\/\//.test(l)).map((l) => l.trimEnd()).filter(Boolean).join("\n");
-export const headings = (body) => stripCode(body).split("\n").filter((l) => /^#{1,6}\s/.test(l)).map((l) => /^#+/.exec(l)[0].length);
+export const headings = (body) => proseOf(body).split("\n").filter((l) => /^#{1,6}\s/.test(l)).map((l) => /^#+/.exec(l)[0].length);
 
 // ---------------------------------------------------------------- facts: numbers, endpoints, field names
 
@@ -29,12 +51,13 @@ export function factProblems(text, bundle) {
   const out = [];
   const t = text.replace(URL_RE, " ");
   for (const n of numberTokens(t)) if (!bundle.numberOk(n)) out.push(`number not in the facts: ${n}`);
-  for (const m of t.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE)\s+)?(\/(?:v1\/[\w{}/.:-]*|health\b|openapi\.json))/g)) {
-    const path = m[2].replace(/[.:]+$/, "");
-    if (!bundle.endpointOk(m[1], path)) out.push(`endpoint not in the API spec: ${m[1] ? `${m[1]} ` : ""}${path}`);
+  for (const m of t.matchAll(/(?:\b(GET|POST|PUT|PATCH|DELETE)\s+(\/[\w{}/.:?=&-]*)|(?<![\w.])(\/(?:v\d+\/[\w{}/.:-]*|health\b|openapi\.json)))/gi)) {
+    const method = m[1]?.toUpperCase();
+    const path = (m[2] ?? m[3]).split("?")[0].replace(/[.:]+$/, "");
+    if (!bundle.endpointOk(method, path)) out.push(`endpoint not in the API spec: ${method ? `${method} ` : ""}${path}`);
   }
   for (const m of t.matchAll(/(?<![\w-])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![\w-])/g)) if (!bundle.fields.has(m[1])) out.push(`field name not in the API spec or SDK: ${m[1]}`);
-  for (const m of stripCode(t).matchAll(/`([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?:\(\))?`/g)) {
+  for (const m of proseOf(t).matchAll(/`([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)(?:\(\))?`/g)) {
     for (const part of m[1].split(".")) {
       if (/^[A-Z0-9_]+$/.test(part)) continue; // environment variable names
       if (!bundle.fields.has(part) && !bundle.sdk.exports.has(part)) out.push(`name not in the API spec or SDK: ${part}`);
@@ -89,6 +112,9 @@ export function codeProblems(body, bundle, { requireSample = false } = {}) {
   const blocks = codeBlocks(body);
   let samples = 0;
   for (const b of blocks) {
+    if (b.char === "~") out.push("code fence with ~~~: use ```");
+    if (b.char === "indent") { out.push("indented code block: use a ``` fence"); continue; }
+    if (!b.closed) out.push("code fence never closed");
     if (["bash", "sh", "shell", "console"].includes(b.lang)) {
       for (const line of b.code.split("\n").map((l) => l.trim()).filter(Boolean)) if (!SHELL_OK.test(line)) out.push(`shell line not allowed: ${line}`);
       continue;
@@ -96,6 +122,8 @@ export function codeProblems(body, bundle, { requireSample = false } = {}) {
     if (!["ts", "typescript", "js", "javascript"].includes(b.lang)) { out.push(`code block language not checked, so not allowed: "${b.lang || "none"}" (use ts)`); continue; }
     const code = withoutCommentLines(b.code);
     if (/\brequire\s*\(/.test(code)) out.push("require() is not allowed: import from \"ains-brain\"");
+    if (/\bimport\s*\(/.test(code)) out.push("import() is not allowed: import from \"ains-brain\" at the top");
+    if (/\[\s*["'`][^"'`\]]*["'`]\s*\]\s*(?:\?\.)?\s*\(/.test(code)) out.push("a call through brackets (x[\"name\"]()) cannot be checked: call methods by name");
     for (const m of code.matchAll(/^\s*import\s+(.*?)\s+from\s+["']([^"']+)["']/gm)) {
       if (m[2] !== "ains-brain") { out.push(`import from a package other than ains-brain: ${m[2]}`); continue; }
       const names = /^(?:type\s+)?\{([^}]*)\}$/.exec(m[1].trim());
@@ -143,14 +171,18 @@ export function codeProblems(body, bundle, { requireSample = false } = {}) {
 
 export function linkProblems(text) {
   const out = [];
+  const ours = (u) => OUR_HOSTS.some((re) => re.test(u.hostname)) || OUR_PATHS.some((re) => re.test(u.href));
   for (const raw of text.match(URL_RE) ?? []) {
-    const u = trimUrl(raw);
-    let host = "";
-    try { host = new URL(u).host; } catch { out.push(`link not understood: ${u}`); continue; }
-    if (!u.startsWith("https://")) out.push(`link is not https: ${u}`);
-    else if (!OUR_HOSTS.some((re) => re.test(host)) && !OUR_PATHS.some((re) => re.test(u))) out.push(`link to a domain that is not ours: ${host}`);
+    let u;
+    try { u = new URL(trimUrl(raw)); } catch { out.push(`link not understood: ${raw}`); continue; }
+    if (u.protocol !== "https:") out.push(`link is not https: ${u.href}`);
+    else if (!ours(u)) out.push(`link to a domain that is not ours: ${u.hostname}`);
   }
-  return out;
+  const rest = text.replace(URL_RE, " ");
+  for (const m of rest.matchAll(/(?:\]\(|href=["']?|src=["']?|<)\s*(\/\/[^\s)"'>]+)/gi)) out.push(`protocol-relative link: ${m[1]}`);
+  for (const m of rest.matchAll(/\]\(\s*([a-z][a-z0-9+.-]*:)/gi)) if (!/^https:$/i.test(m[1])) out.push(`link with scheme ${m[1]}`);
+  for (const m of rest.matchAll(BARE_HOST)) { const host = m[1].toLowerCase(); if (!OUR_HOSTS.some((re) => re.test(host))) out.push(`domain that is not ours: ${host}`); }
+  return [...new Set(out)];
 }
 export function structureProblems(body, source) {
   const out = [];
@@ -165,23 +197,27 @@ export function structureProblems(body, source) {
 // ---------------------------------------------------------------- items and posts
 
 /** Every check on one item: { pass, results: { name: "pass" | "fail" }, reasons }. */
-export function checkItem(item, { bundle, languageState, source }) {
+export function checkItem(item, { bundle, languageState, source, titles }) {
   const results = {}, reasons = [];
   const put = (name, problems) => { results[name] = problems.length ? "fail" : "pass"; for (const p of problems) reasons.push(`${name}: ${p}`); };
   const m = item.meta ?? {};
-  const text = `${m.title ?? ""}\n${m.description ?? ""}\n${item.body}`;
+  const body = forCheck(item.body);
+  item = { ...item, body };
+  if (source) source = { ...source, body: forCheck(source.body) };
+  const text = forCheck(`${m.title ?? ""}\n${m.description ?? ""}\n${item.body}`);
   const fm = [];
   if (!m.title) fm.push("title is empty");
+  if (m.title && titles?.has(m.title)) fm.push("title already used by an earlier item in this language");
   if (!m.description) fm.push("description is empty");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(m.slug ?? "")) fm.push("slug must be lowercase words joined by hyphens");
   put("front_matter", fm);
   put("banned", bannedIn(text).map((w) => `banned word: ${w}`));
   put("language_claims", languageClaimsIn(text).map((w) => `language claim: ${w}`));
-  put("facts", factProblems(text, bundle));
+  put("facts", [...factProblems(text, bundle), ...spelledNumbersIn(text, item.lang).map((w) => `number spelled out (write digits, so it can be checked): ${w}`)]);
   put("code", codeProblems(item.body, bundle, { requireSample: item.lang === "en" }));
   put("links", linkProblems(text));
   if (item.lang === "en") {
-    const prose = words(stripCode(item.body));
+    const prose = words(proseOf(item.body));
     put("length", prose < 600 ? [`too short: ${prose} words of text (600 at least)`] : prose > 900 ? [`too long: ${prose} words of text (900 at most)`] : []);
     put("structure", []);
     put("back_translation", []);
@@ -207,6 +243,8 @@ export const LIMITS = {
 /** Every check on one social post; `core` (the writer's words, no link or label) is what the near-duplicate guard compares. */
 export function checkSocial({ channel, lang, text, core, url }, { bundle, record = [], languageState }) {
   const reasons = [];
+  text = forCheck(text);
+  for (const w of spelledNumbersIn(text, lang)) reasons.push(`number spelled out: ${w}`);
   for (const w of bannedIn(text)) reasons.push(`banned word: ${w}`);
   for (const w of languageClaimsIn(text)) reasons.push(`language claim: ${w}`);
   for (const p of factProblems(text, bundle)) reasons.push(p);
@@ -219,14 +257,18 @@ export function checkSocial({ channel, lang, text, core, url }, { bundle, record
   return { pass: reasons.length === 0, reasons, sig };
 }
 
+/** Titles of the other items in the same language (a title used twice makes title-based duplicate checks unsafe). */
+export const titlesBefore = (all, it) => new Set(all.filter((x) => x.lang === it.lang && x.date !== it.date).map((x) => x.meta.title));
+
 /** Re-checks one day's items against the current language state and stores the results. */
 export function checkDay({ contentDir, date, bundle, dryRun = false, log = () => {} }) {
   const state = loadState(contentDir);
   const items = loadItems(join(contentDir, "daily")).filter((i) => i.date === date);
   const en = items.find((i) => i.lang === "en");
   const out = [];
+  const all = loadItems(join(contentDir, "daily"));
   for (const it of items) {
-    const c = checkItem(it, { bundle, languageState: state, source: en });
+    const c = checkItem(it, { bundle, languageState: state, source: en, titles: titlesBefore(all, it) });
     out.push({ lang: it.lang, ...c });
     log(`${c.pass ? "ok  " : "HELD"} ${date} ${it.lang}${c.pass ? "" : `\n  - ${c.reasons.join("\n  - ")}`}`);
     if (!dryRun) updateItem(it, { checks: c, publish: c.pass });

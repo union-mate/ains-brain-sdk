@@ -27,7 +27,7 @@ export default {
     try {
       r = (await call(ctx.fetch, API, { method: "POST", headers: jsonHeaders({ authorization }), body: JSON.stringify({ text: ctx.text }) }, [consumerKey, consumerSecret, token, tokenSecret])).json();
     } catch (e) {
-      if (e.status === 403 && /duplicate/i.test(e.body ?? "")) throw new Error("X refused the text as a duplicate: an earlier run probably posted it and its record was lost. Find the post on the account and add its URL to the item's published.x by hand.");
+      if (e.status === 403 && /duplicate/i.test(e.body ?? "")) throw new Error('X refused the text as a duplicate: an earlier run probably posted it and its record was lost. Find the post on the account and set the item\'s published.x to {"url": "<its URL>", "at": "<the item\'s date>"} by hand.');
       throw e;
     }
     const id = r?.data?.id;

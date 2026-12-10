@@ -1,7 +1,7 @@
 // cnblogs MetaWeblog (XML-RPC) at https://rpc.cnblogs.com/metaweblog/<user>; the secret is the blog's MetaWeblog
 // token. Markdown through the "[Markdown]" category. Every post carries the Chinese AI label (China's labelling rule).
 import { call } from "./http.mjs";
-import { needs, secretFor, articleBody, AI_LABEL } from "./base.mjs";
+import { needs, secretFor, articleBody, AI_LABEL, cacheOf } from "./base.mjs";
 import { request, response } from "./xmlrpc.mjs";
 
 function conn(ctx) {
@@ -22,7 +22,7 @@ export default {
   enabled: needs("CNBLOGS_USER", "CNBLOGS_TOKEN"),
   async find(ctx) {
     const c = conn(ctx);
-    const posts = await c.rpc("metaWeblog.getRecentPosts", [await blogId(c), c.user, c.token, 20]);
+    const posts = (cacheOf(ctx).posts ??= await c.rpc("metaWeblog.getRecentPosts", [await blogId(c), c.user, c.token, 20]));
     return (Array.isArray(posts) ? posts : []).find((p) => p?.title === ctx.item.meta.title)?.link ?? null;
   },
   async post(ctx) {

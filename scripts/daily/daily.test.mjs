@@ -13,7 +13,7 @@ import { loadBundle } from "./bundle.mjs";
 import { checkItem, checkSocial } from "./check.mjs";
 import { fakeWriter, geminiWriter, CostMeter, CostCapError } from "./writer.mjs";
 import { writeDay, pickTopic, needsBackTranslation } from "./write.mjs";
-import { publishDay, pastePack, capAllows } from "./publish.mjs";
+import { publishDay, pastePack, capAllows, markIntents } from "./publish.mjs";
 import { loadItems, signature, nearDuplicate } from "./record.mjs";
 import { languageCheck } from "./language-check.mjs";
 import { CHANNELS } from "./channels/index.mjs";
@@ -437,7 +437,8 @@ test("every channel module posts through its API with the secret only in headers
   // every service answers 500 with the request echoed back: the error must not carry a secret
   const echo = async (url, init = {}) => new Response(`failed for ${url} ${JSON.stringify(init.headers)} ${init.body}`, { status: 500 });
   const logs = [];
-  const r = await publishDay({ contentDir: dir, date: START, env: secrets, bundle, fetch: echo, log: (s) => logs.push(s) });
+  await markIntents({ contentDir: dir, date: START, env: secrets, bundle, runId: "r1", log: () => {} });
+  const r = await publishDay({ contentDir: dir, date: START, env: secrets, bundle, fetch: echo, runId: "r1", log: (s) => logs.push(s) });
   const ids = new Set(r.errors.map((e) => e.channel));
   for (const ch of CHANNELS.map((c) => c.id)) assert.ok(ids.has(ch), `${ch} did not try`);
   const out = JSON.stringify(r) + logs.join("\n");
@@ -542,4 +543,95 @@ test("workflow: daily at 00:00 UTC, manual runs dry by default, commits with CON
   assert.match(y, /AINS_PROD_TEST_KEY/);
   assert.match(y, /node --test "scripts\/daily\/\*\.test\.mjs"/);
   assert.ok(!/gemini-[a-z0-9.-]+/i.test(y.replace(/GEMINI_API_KEY/g, "")), "no writer id typed in the workflow");
+});
+
+// ---------------------------------------------------------------- review regressions
+
+test("X and LinkedIn post only under a marker committed first; a marker left by another run blocks a second post", async () => {
+  const dir = contentDir();
+  await writeDays(dir, 1);
+  const posted = [];
+  const xFake = { id: "x", kind: "social", enabled: () => true, post: async (c) => { posted.push(c.lang); return { url: `https://x.test/${posted.length}` }; } };
+  const run = (runId) => publishDay({ contentDir: dir, date: START, env: {}, bundle, channels: [xFake], fetch: noNetwork().fetch, runId, log: () => {} });
+  const r0 = await run("r1");
+  assert.equal(posted.length, 0, "no marker, no post");
+  assert.ok(r0.skipped.some((s) => /marker/.test(s.reason)));
+  await markIntents({ contentDir: dir, date: START, env: {}, bundle, channels: [xFake], runId: "r1", log: () => {} });
+  assert.equal(item(dir, START, "en").meta.published.x.pending, true);
+  await run("r1");
+  assert.equal(posted.length, 1);
+  assert.ok(item(dir, START, "en").meta.published.x.url);
+  await run("r1");
+  assert.equal(posted.length, 1, "recorded: not again");
+  // the URL commit was lost but the marker was committed: a later run (another id) never posts it again
+  const file = join(dir, "daily", START, "en.md");
+  writeFileSync(file, setField(readFileSync(file, "utf8"), "published", { x: { pending: true, at: START, run: "r1" } }));
+  await markIntents({ contentDir: dir, date: START, env: {}, bundle, channels: [xFake], runId: "r2", log: () => {} });
+  const r3 = await run("r2");
+  assert.equal(posted.length, 1);
+  assert.ok(r3.skipped.some((s) => /by hand/.test(s.reason)));
+  // and the marker counts toward the cap
+  assert.equal(capAllows({ items: loadItems(join(dir, "daily")), channel: "x", lang: "en", date: START }).ok, false);
+});
+
+test("a record lost on an earlier day is read back from the channel's own list (caps stay right); links match exactly", async () => {
+  const dir = contentDir({ de: "passed" });
+  await writeDays(dir, 2);
+  const svc = fakeServices();
+  const d0 = START, d1 = addDays(START, 1);
+  const enFile = join(dir, "daily", d0, "en.md");
+  const before = readFileSync(enFile, "utf8");
+  await publishDay({ contentDir: dir, date: d0, env: ENV, bundle, fetch: svc.fetch, log: () => {} });
+  writeFileSync(enFile, before); // day 0's record was never committed
+  const posts = () => svc.calls.filter((c) => c.method === "POST" && !c.url.endsWith("createSession")).length;
+  const n = posts();
+  await publishDay({ contentDir: dir, date: d1, env: ENV, bundle, fetch: svc.fetch, log: () => {} });
+  const rec = item(dir, d0, "en").meta.published;
+  assert.equal(rec.devto.url, "https://dev.to/ains/1");
+  assert.equal(rec.bluesky.recovered, true);
+  assert.equal(svc.calls.filter((c) => c.url.includes("/articles/me/all")).length <= 3, true, "one listing per channel and language per run");
+  assert.ok(posts() > n);
+  // a post for slug foo-bar is not taken for slug foo
+  const { default: bsky } = await import("./channels/bluesky.mjs");
+  const ctx = (slug) => ({ item: { meta: { slug } }, lang: "en", url: pageUrl("en", slug), env: ENV, fetch: svc.fetch, cache: {} });
+  svc.bsky.push({ uri: "at://did:plc:me/app.bsky.feed.post/zz", record: { text: `x ${pageUrl("en", "foo-bar")}?ref=bluesky` } });
+  assert.equal(await bsky.find(ctx("foo")), null);
+  assert.ok(await bsky.find(ctx("foo-bar")));
+});
+
+test("checks cannot be dodged: full-width or hidden characters, spelled numbers, odd links, odd code fences, a reused title", async () => {
+  const { en, ja, state } = await goodDay();
+  const fail = (it, name, why) => assert.equal(checkItem(it, ctx(state, en)).results[name], "fail", why);
+  for (const w of ["ｍｏｄｅｌ", "mo\u200Bdel", "Gem\u00ADini", "ｂｅｓｔ"]) fail(withProse(en, `A ${w} here.`), "banned", w);
+  for (const n of ["It is ９７％ right.", "It took seventy-three tries.", "Five hundred calls."]) fail(withProse(en, n), "facts", n);
+  fail(withProse(ja, "三十倍の速さ。"), "facts", "CJK numeral");
+  for (const l of ["[docs](HTTPS://evil.example/x)", "[x](//evil.example)", "see evil.example.com now", "[a](https://github.com/union-mate/../attacker/repo)", "[a](javascript:alert)"]) fail(withProse(en, l), "links", l);
+  assert.equal(checkItem(withProse(en, "See [docs](https://github.com/union-mate/ains-brain-sdk)."), ctx(state)).results.links, "pass");
+  const code = {
+    tilde: en.body.replace(/```ts\n/, "~~~ts\nawait brain.deleteEverything();\n~~~\n\n```ts\n"),
+    unclosed: `${en.body}\n\n\`\`\`ts\nawait brain.wipe();\n`,
+    indented: en.body.replace("\n## Dated facts", "\n    await brain.wipe();\n\n## Dated facts"),
+    bracket: en.body.replace("brain.recall(", 'brain["recall"]('),
+    dynamic: en.body.replace(/```ts\n/, '```ts\nconst m = await import("child_process");\n'),
+  };
+  for (const [why, body] of Object.entries(code)) fail({ ...en, body }, "code", why);
+  assert.equal(checkItem(en, { ...ctx(state), titles: new Set([en.meta.title]) }).results.front_matter, "fail");
+  for (const s of ["Store facts in the user's own language.", "Locale support is on."]) fail(withProse(en, s), "language_claims", s);
+  fail(withProse(en, "Call POST /v2/memories or GET /memories."), "facts", "endpoint outside /v1");
+});
+
+test("cost cap: an unknown writer id needs explicit prices; bad prices are refused; an answer from an unpriced version stops the day", async () => {
+  const { pricesFor } = await import("./writer.mjs");
+  assert.ok(pricesFor("gemini-flash-latest", {}));
+  assert.throws(() => pricesFor("some-unknown-writer", {}), /DAILY_PRICE_IN_PER_M/);
+  assert.deepEqual(pricesFor("some-unknown-writer", { DAILY_PRICE_IN_PER_M: "2", DAILY_PRICE_OUT_PER_M: "9" }), { inPerM: 2, outPerM: 9, explicit: true });
+  assert.throws(() => pricesFor("gemini-flash-latest", { DAILY_PRICE_IN_PER_M: "1,50", DAILY_PRICE_OUT_PER_M: "7.5" }), /price/);
+  assert.throws(() => new CostMeter({ capUsd: 0.5, inPerM: NaN, outPerM: 7.5 }), /price/);
+  const dir = contentDir(allPassed());
+  const w = fakeWriter({ modelVersion: "a-pricier-writer-9" });
+  w.versionPriced = () => false;
+  const r = await writeDay({ contentDir: dir, date: START, writer: w, bundle, topics, meter: meter(), log: () => {} });
+  assert.equal(w.calls.length, 1, "one call, then stop");
+  assert.ok(r.skipped.some((s) => /cost cap/.test(s.reason)));
+  assert.ok(!readFileSync(join(dir, "daily", START, "cost.json"), "utf8").includes("a-pricier-writer-9"), "the version is not written down");
 });

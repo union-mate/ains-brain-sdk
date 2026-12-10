@@ -1,7 +1,7 @@
 // Hatena Blog AtomPub: POST an Atom entry to https://blog.hatena.ne.jp/<id>/<blog>/atom/entry with Basic auth
 // (Hatena ID and the blog's API key). The blog's editing mode should be Markdown. No canonical field.
 import { call } from "./http.mjs";
-import { needs, secretFor, articleBody } from "./base.mjs";
+import { needs, secretFor, articleBody, cacheOf } from "./base.mjs";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const unesc = (s) => String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
@@ -16,7 +16,7 @@ export default {
   enabled: needs("HATENA_ID", "HATENA_BLOG_ID", "HATENA_API_KEY"),
   async find(ctx) {
     const c = conn(ctx);
-    const xml = (await call(ctx.fetch, c.url, { headers: c.headers }, c.hidden)).text;
+    const xml = (cacheOf(ctx).xml ??= (await call(ctx.fetch, c.url, { headers: c.headers }, c.hidden)).text);
     for (const e of xml.split("<entry").slice(1)) {
       const title = /<title[^>]*>([\s\S]*?)<\/title>/.exec(e)?.[1];
       if (title !== undefined && unesc(title) === ctx.item.meta.title) return alternate(e) ?? null;

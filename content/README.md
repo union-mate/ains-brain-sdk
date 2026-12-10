@@ -28,7 +28,9 @@ says why. The repository is the record.
    that is a near-duplicate of any earlier post (MinHash of 4-character shingles, half or more in common; signatures in
    `content/daily/social_hashes.json`) is refused.
 4. **Check** (`scripts/daily/check.mjs`). Stores the results in each item's front matter (below).
-5. **Commit** the day's files, then **publish** (`scripts/daily/publish.mjs`) and **commit** the posted URLs.
+5. **Commit** the day's files; **mark** today's X and LinkedIn posts and commit the markers; **publish**
+   (`scripts/daily/publish.mjs`); **commit** the posted URLs. The commits retry three times, and the first and last
+   also run after a failure, so the record of what was spent and posted is kept.
 6. **Paste pack** (`content/paste-pack/<ISO week>.md`): for Juejin, CSDN and Velog, which have no API, the week's newest
    item that passed, with its AI label, for a person to paste by hand (one a week each).
 7. **Language check** (`scripts/daily/language-check.mjs`), weekly, only when `AINS_PROD_TEST_KEY` exists: for each
@@ -37,15 +39,21 @@ says why. The repository is the record.
 
 ## The checks (every one must pass)
 
+- Every check reads the text after NFKC normalization with invisible format characters removed, so full-width letters
+  or zero-width spaces cannot hide a word or a number.
 - **Banned words**, in all eight languages: the weekly list in `scripts/content-queue.mjs`, each language's terms for
   "model" and "prompt" (モデル, プロンプト, 模型, 提示词, 提示, 모델, 프롬프트, modelo, Modell, Prompt, modèle, invite),
   other products' and suppliers' names, and superlatives (`scripts/daily/rules.mjs`).
 - **Facts**: every number, price, date, endpoint and field name appears in `content/facts/` (the OpenAPI spec included).
+  Numbers must be written in digits: spelled-out numbers (eleven and up, in each language) fail.
 - **Code**: only `import { ... } from "ains-brain"` with names the SDK exports, only methods of `AinsBrain` that exist
   in `ts/src/index.ts`, called the way their signatures say (an object for `retain`, `recall`, `correct`; an id string
   first for the user methods), with only the fields of each request type.
 - **No language claims**: nothing says other languages work.
-- **Links** only to `*.ai-no-te.io` (and `github.com/union-mate/`).
+- **Links** only to `*.ai-no-te.io` (and `github.com/union-mate/`): any scheme case, protocol-relative links and bare
+  domains are read too.
+- **Code fences**: only closed ``` fences (no ~~~, no indented code), no calls through brackets, no `import()`.
+- **Titles** are not reused within a language (posts are matched by title on some channels).
 - **Length**: the source has 600 to 900 words of text; each translation keeps the same headings and code blocks
   (comment lines may be translated).
 - **Language gate**: an item in a language whose state in `content/language_state.json` is not `passed` is never
@@ -105,12 +113,21 @@ A channel is off until its secrets exist. A secret can be set per language by ad
 variants for X. Article channels post the article with the disclosure first and a link to the own-site page; Dev.to
 also sets `canonical_url` to it. cnblogs posts carry the Chinese AI label.
 
-**Never twice.** Before posting, the run reads the record (`published` in the item). Where the API can list the
-account's own posts (Dev.to, Hashnode, Qiita, Hatena, cnblogs, Bluesky, Mastodon, Threads), it also reads that list,
-and a post that is already there is recorded instead of posted again. X and LinkedIn cannot be listed without extra
-cost or permission: there the record is the guard, and X also refuses an identical text, which is what a rerun would
-send. Mastodon posts also carry an `Idempotency-Key`. The day's files are committed before anything is posted; if that
-commit is refused, nothing is posted.
+**Never twice.**
+- Every run checks out the branch's latest commit (a re-run too), and runs one at a time.
+- Before posting, the run reads the record (`published` in the item).
+- Where the API can list the account's own posts (Dev.to, Hashnode, Qiita, Hatena, cnblogs, Bluesky, Mastodon,
+  Threads), it reads that list once per run, and a post already there (matched by title, or by the exact link
+  `<page>?ref=<channel>`) is recorded instead of posted again. Each run also reads back, from those lists, any post of
+  the last 6 days whose record was lost, so the caps stay right.
+- X and LinkedIn cannot be listed without extra cost or permission. They post only under a marker committed first
+  (`published.x = {"pending": true, "at": ..., "run": ...}`); the post replaces it with the URL. A marker left by
+  another run (its URL commit failed) blocks the post: check the account by hand, then set `url` (keep `at`) or delete
+  the marker. Markers count toward the cap.
+- Mastodon posts also carry an `Idempotency-Key`.
+- Nothing is written or posted when the run cannot commit.
+
+The Dev.to cap counts only these daily posts; the weekly queue (below) posts to the same account on Tuesdays.
 
 ## Cost
 
@@ -119,23 +136,26 @@ one call of social posts per language whose gate passed), and about 10 to 16 onc
 sizes put a day at about 60,000 input and 30,000 output tokens at first, and about 40,000 and 20,000 later. At the
 writing service's current list prices that is about US$0.10 to US$0.15 a day in 2026 and about US$0.20 to US$0.30 a day
 from 2027-01-01, when those prices double (about US$3 to US$9 a month), plus any thinking tokens. The code estimates
-high (input tokens as half the bytes, output at each call's cap, prices set by `DAILY_PRICE_IN_PER_M` /
-`DAILY_PRICE_OUT_PER_M`, default 1.50 / 7.50 US$ per million) and stops before a call that could pass **US$0.50 for the
-day**; `cost.json` keeps the day's total, so a rerun cannot pass it either. A call that costs more than its estimate
-stops the day. X costs about US$0.20 per post with a link (about US$9 a month at its cap of 10 a week); Hashnode Pro is US$5 a
+high (input tokens as half the bytes; output at each call's cap plus 4,096 thinking tokens; prices per writer id from
+`PRICE_TABLE` in `scripts/daily/config.mjs`, at the 2027 list prices) and stops before a call that could pass
+**US$0.50 for the day**. `cost.json` keeps the day's total and is committed even after a failed write, so a rerun
+cannot pass it either. A writer id with no price in the table needs `DAILY_PRICE_IN_PER_M` and `DAILY_PRICE_OUT_PER_M`
+(US$ per million tokens) or the run will not start; an answer from a version with no price, or a call that costs more
+than its estimate, stops the day. X costs about US$0.20 per post with a link (about US$9 a month at its cap of 10 a week); Hashnode Pro is US$5 a
 month; the other channels are free. The language check stores a few short sentences a week on the live account.
 
 ## What the owner does (once)
 
 Secrets go in the repository: Settings > Secrets and variables > Actions. Never paste a token in a chat.
 
-1. **`GEMINI_API_KEY`**: the writing key. Optionally the variable `DAILY_WRITER_MODEL` (the writer's id; the code has a
-   default) and `DAILY_WRITER_THINKING_LEVEL`.
-2. **`CONTENT_PUSH_TOKEN`**: a repository admin's fine-grained token, so the run can commit (steps below, under
-   "Letting the run commit to main"). Without it, the day's articles are written and checked, the commit is refused,
-   nothing is posted, and the job fails at "Commit the day's files" so it is seen. Fallback without the token: run the
-   workflow by hand with `dry_run` ticked to see what would go out; or allow the workflow's own token to push to
-   `main` (a ruleset bypass for GitHub Actions) instead of an admin token.
+1. **`CONTENT_PUSH_TOKEN`** first: a repository admin's fine-grained token, so the run can commit (steps below, under
+   "Letting the run commit to main"). Without it the daily job writes nothing, spends nothing, posts nothing, and fails
+   at its first step so it is seen. Fallback: allow the workflow's own token to push to `main` (a ruleset bypass for
+   GitHub Actions) and set the repository variable `DAILY_PUSH_WITH_GITHUB_TOKEN=1`. Either way, a manual run with
+   `dry_run` ticked shows what would go out without committing.
+2. **`GEMINI_API_KEY`**: the writing key. Optionally the variables `DAILY_WRITER_MODEL` (the writer's id; the code has
+   a default; an id with no price in `config.mjs` also needs the variables `DAILY_PRICE_IN_PER_M` and
+   `DAILY_PRICE_OUT_PER_M`) and `DAILY_WRITER_THINKING_LEVEL`.
 3. **`AINS_PROD_TEST_KEY`**: a **live** key of a separate test account in the console (not a test key: the sandbox
    stores sentences as given, so the check would prove nothing). Until it exists every language other than English
    stays `pending` and nothing in those languages goes out.

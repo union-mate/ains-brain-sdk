@@ -1,7 +1,7 @@
 // Bluesky (AT Protocol): a session from the handle and an App Password (never the main password), then
 // com.atproto.repo.createRecord with a link facet. Never twice: the account's latest posts are read first.
 import { call, jsonHeaders } from "./http.mjs";
-import { needs, secretFor } from "./base.mjs";
+import { needs, secretFor, cacheOf, postLink, hasLink } from "./base.mjs";
 
 async function session(ctx) {
   const service = (secretFor(ctx.env, "BSKY_SERVICE", ctx.lang) || "https://bsky.social").replace(/\/+$/, "");
@@ -23,13 +23,13 @@ export default {
   id: "bluesky", kind: "social", secrets: ["BSKY_HANDLE", "BSKY_APP_PASSWORD"],
   enabled: needs("BSKY_HANDLE", "BSKY_APP_PASSWORD"),
   async find(ctx) {
-    const s = ctx.session ??= await session(ctx);
-    const r = (await call(ctx.fetch, `${s.service}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(s.did)}&collection=app.bsky.feed.post&limit=50`, { headers: s.headers }, s.hidden)).json();
-    const hit = (r.records ?? []).find((x) => String(x?.value?.text ?? "").includes(ctx.url));
+    const s = (cacheOf(ctx).session ??= await session(ctx));
+    const r = (cacheOf(ctx).list ??= (await call(ctx.fetch, `${s.service}/xrpc/com.atproto.repo.listRecords?repo=${encodeURIComponent(s.did)}&collection=app.bsky.feed.post&limit=100`, { headers: s.headers }, s.hidden)).json());
+    const hit = (r.records ?? []).find((x) => hasLink(x?.value?.text, postLink(ctx, "bluesky")));
     return hit ? postUrl(hit.uri) : null;
   },
   async post(ctx) {
-    const s = ctx.session ??= await session(ctx);
+    const s = (cacheOf(ctx).session ??= await session(ctx));
     const record = { $type: "app.bsky.feed.post", text: ctx.text, createdAt: new Date().toISOString(), langs: [ctx.lang], facets: facets(ctx.text) };
     const r = (await call(ctx.fetch, `${s.service}/xrpc/com.atproto.repo.createRecord`, { method: "POST", headers: s.headers, body: JSON.stringify({ repo: s.did, collection: "app.bsky.feed.post", record }) }, s.hidden)).json();
     const url = r.uri && postUrl(r.uri);

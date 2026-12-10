@@ -4,6 +4,7 @@
  * the item's front matter (`published`). Also writes the weekly paste pack for channels with no API.
  *
  *   node scripts/daily/publish.mjs              # today's items (UTC); DRY_RUN=1: what would be posted, no call, no change
+ *   node scripts/daily/publish.mjs intent       # marks today's X and LinkedIn posts (commit before publishing)
  *   node scripts/daily/publish.mjs pastepack    # content/paste-pack/<ISO week>.md for Juejin, CSDN and Velog
  *
  * An item is posted only when every check passes again now (so a hand-edited `publish: true` changes nothing), its
@@ -15,7 +16,7 @@ import { writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { MATRIX, PASTE, AI_LABEL, DISCLOSURE, READ_MORE, pageUrl, addDays, isoWeek, today, REPO, CONTENT_DIR } from "./config.mjs";
 import { loadBundle } from "./bundle.mjs";
-import { checkItem, checkSocial } from "./check.mjs";
+import { checkItem, checkSocial, titlesBefore } from "./check.mjs";
 import { loadItems, loadState, langState, updateItem, readJSON, loadHashes, writeIfChanged } from "./record.mjs";
 import { CHANNELS } from "./channels/index.mjs";
 import { redact } from "./channels/http.mjs";
@@ -37,59 +38,104 @@ export function capAllows({ items, channel, lang, date }) {
   return { ok: true };
 }
 
-export async function publishDay({ contentDir, date, env = process.env, fetch = globalThis.fetch, dryRun = false, log = () => {}, bundle, channels = CHANNELS }) {
+/** Whether one channel may post one language's item today, and what it would post; { skip } says why not. */
+function due({ ch, lang, todays, items, en, env, bundle, state, social, hashes, date, ownMarker = false }) {
+  const it = todays.find((i) => i.lang === lang);
+  if (!it) return { skip: "no item today" };
+  const on = ch.enabled(env, lang);
+  if (on !== true) return { skip: `off: ${on}` };
+  const c = checkItem(it, { bundle, languageState: state, source: en, titles: titlesBefore(items, it) });
+  if (!c.pass) return { skip: `checks failed: ${Object.entries(c.results).filter(([, v]) => v === "fail").map(([k]) => (k === "gate" ? `gate (language ${langState(state, lang)})` : k)).join(", ")}` };
+  const rec = it.meta.published?.[ch.id];
+  if (rec?.url) return { skip: `already posted: ${rec.url}` };
+  if (rec?.pending && !ownMarker) return { skip: `marked as being posted by run ${rec.run} on ${rec.at}, with no URL recorded: it may be on ${ch.id} already. Check the account by hand, then set its url (and keep at) or delete the marker.` };
+  if (!ownMarker) { const cap = capAllows({ items, channel: ch.id, lang, date }); if (!cap.ok) return { skip: cap.reason }; }
+  const url = pageUrl(lang, it.meta.slug);
+  let text;
+  if (ch.kind === "social") {
+    const p = social[`${ch.id}:${lang}`];
+    if (!p?.ok) return { skip: p ? `post refused: ${p.reasons.join("; ")}` : "no post written" };
+    const others = hashes.posts.filter((h) => !(h.key === `${ch.id}:${lang}` && h.date === date));
+    const sc = checkSocial({ channel: ch.id, lang, text: p.text, core: p.text.split("\n\n")[0], url }, { bundle, record: others, languageState: state });
+    if (!sc.pass) return { skip: `post refused: ${sc.reasons.join("; ")}` };
+    text = p.text;
+  }
+  return { it, url, text };
+}
+
+function load(contentDir, date) {
   const items = loadItems(join(contentDir, "daily"));
-  const state = loadState(contentDir);
-  const social = readJSON(join(contentDir, "daily", date, "social.json"), {});
-  const hashes = loadHashes(contentDir);
   const todays = items.filter((i) => i.date === date);
-  const en = todays.find((i) => i.lang === "en");
+  return { items, todays, en: todays.find((i) => i.lang === "en"), state: loadState(contentDir), social: readJSON(join(contentDir, "daily", date, "social.json"), {}), hashes: loadHashes(contentDir) };
+}
+
+/** Channels that cannot list the account's own posts (X, LinkedIn) post only under a marker committed first:
+ *  published.<channel> = { pending: true, at, run }. The workflow commits the markers, then publishes with the same
+ *  RUN_ID; a marker from another run blocks the post until a person checks the channel. */
+export async function markIntents({ contentDir, date, env = process.env, bundle, runId, dryRun = false, log = () => {}, channels = CHANNELS }) {
+  if (!runId) throw new Error("RUN_ID is not set: markers need the run's id");
+  const d = load(contentDir, date);
+  const marked = [];
+  for (const ch of channels.filter((c) => !c.find)) {
+    for (const lang of Object.keys(MATRIX[ch.id] ?? {})) {
+      const x = due({ ch, lang, ...d, env, bundle, date });
+      if (x.skip) { log(`skip ${ch.id}:${lang}: ${x.skip}`); continue; }
+      marked.push({ channel: ch.id, lang });
+      if (dryRun) { log(`Dry run: would mark ${ch.id}:${lang} as being posted.`); continue; }
+      updateItem(x.it, { published: { ...(x.it.meta.published ?? {}), [ch.id]: { pending: true, at: date, run: runId } } });
+      log(`marked ${ch.id}:${lang} as being posted (run ${runId})`);
+    }
+  }
+  return { marked };
+}
+
+export async function publishDay({ contentDir, date, env = process.env, fetch = globalThis.fetch, dryRun = false, log = () => {}, bundle, channels = CHANNELS, runId = "" }) {
+  const d = load(contentDir, date);
   const hidden = secretValues(env);
   const r = { posted: [], skipped: [], errors: [], wouldPost: [] };
   const skip = (channel, lang, reason) => { r.skipped.push({ channel, lang, reason }); log(`skip ${channel}:${lang}: ${reason}`); };
-  if (!todays.length) { log(`${dryRun ? "Dry run: n" : "N"}othing to publish on ${date}.`); return r; }
+  const fail = (channel, lang, e) => { const error = redact(String(e?.message ?? e), hidden); r.errors.push({ channel, lang, error }); log(`FAILED ${channel}:${lang}: ${error}`); };
+  const caches = new Map();
+  const cache = (ch, lang) => { const k = `${ch}:${lang}`; if (!caches.has(k)) caches.set(k, {}); return caches.get(k); };
+  const record = (it, ch, rec) => updateItem(it, { published: { ...(it.meta.published ?? {}), [ch]: rec } });
 
+  // Records lost in the last 6 days (a run that posted but could not commit): read back from the channel's own list.
+  if (!dryRun) for (const ch of channels.filter((c) => c.find)) {
+    for (const lang of Object.keys(MATRIX[ch.id] ?? {})) {
+      if (ch.enabled(env, lang) !== true) continue;
+      for (const it of d.items.filter((i) => i.lang === lang && i.date < date && i.date >= addDays(date, -6) && i.meta.publish === true && !i.meta.published?.[ch.id])) {
+        try {
+          const found = await ch.find({ item: it, lang, url: pageUrl(lang, it.meta.slug), env, fetch, date: it.date, cache: cache(ch.id, lang) });
+          if (found) { record(it, ch.id, { url: found, at: it.date, recovered: true }); log(`${ch.id}:${lang} ${it.date} was posted but not recorded: recorded ${found}`); }
+        } catch (e) { fail(ch.id, lang, e); }
+      }
+    }
+  }
+
+  if (!d.todays.length) { log(`${dryRun ? "Dry run: n" : "N"}othing to publish on ${date}.`); return r; }
   for (const ch of channels) {
     for (const lang of Object.keys(MATRIX[ch.id] ?? {})) {
-      const it = todays.find((i) => i.lang === lang);
-      if (!it) { skip(ch.id, lang, "no item today"); continue; }
-      const on = ch.enabled(env, lang);
-      if (on !== true) { skip(ch.id, lang, `off: ${on}`); continue; }
-      const c = checkItem(it, { bundle, languageState: state, source: en });
-      if (!c.pass) { skip(ch.id, lang, `checks failed: ${Object.entries(c.results).filter(([, v]) => v === "fail").map(([k]) => (k === "gate" ? `gate (language ${langState(state, lang)})` : k)).join(", ")}`); continue; }
-      if (it.meta.published?.[ch.id]?.url) { skip(ch.id, lang, `already posted: ${it.meta.published[ch.id].url}`); continue; }
-      const cap = capAllows({ items, channel: ch.id, lang, date });
-      if (!cap.ok) { skip(ch.id, lang, cap.reason); continue; }
-      const url = pageUrl(lang, it.meta.slug);
-      let text;
-      if (ch.kind === "social") {
-        const p = social[`${ch.id}:${lang}`];
-        if (!p?.ok) { skip(ch.id, lang, p ? `post refused: ${p.reasons.join("; ")}` : "no post written"); continue; }
-        const core = p.text.split("\n\n")[0];
-        const others = hashes.posts.filter((h) => !(h.key === `${ch.id}:${lang}` && h.date === date));
-        const sc = checkSocial({ channel: ch.id, lang, text: p.text, core, url }, { bundle, record: others, languageState: state });
-        if (!sc.pass) { skip(ch.id, lang, `post refused: ${sc.reasons.join("; ")}`); continue; }
-        text = p.text;
-      }
-      if (dryRun) { r.wouldPost.push({ channel: ch.id, lang, url }); log(`Dry run: would post ${date} ${lang} to ${ch.id} (${url}), unless the channel already has it.`); continue; }
-      const ctx = { item: it, lang, url, text, env, fetch, date };
+      const it0 = d.todays.find((i) => i.lang === lang);
+      const rec = it0?.meta.published?.[ch.id];
+      const ownMarker = Boolean(!ch.find && rec?.pending && runId && rec.run === runId);
+      if (!ch.find && !ownMarker && !rec && !dryRun) { const x0 = due({ ch, lang, ...d, env, bundle, date }); skip(ch.id, lang, x0.skip ?? "needs a committed marker first (publish.mjs intent), so a lost record can never post it twice"); continue; }
+      const x = due({ ch, lang, ...d, env, bundle, date, ownMarker });
+      if (x.skip) { skip(ch.id, lang, x.skip); continue; }
+      if (dryRun) { r.wouldPost.push({ channel: ch.id, lang, url: x.url }); log(`Dry run: would post ${date} ${lang} to ${ch.id} (${x.url}), unless the channel already has it.`); continue; }
+      const ctx = { item: x.it, lang, url: x.url, text: x.text, env, fetch, date, cache: cache(ch.id, lang) };
       try {
         const found = ch.find ? await ch.find(ctx) : null;
         if (found) {
-          updateItem(it, { published: { ...(it.meta.published ?? {}), [ch.id]: { url: found, at: date, recovered: true } } });
+          record(x.it, ch.id, { url: found, at: date, recovered: true });
           r.posted.push({ channel: ch.id, lang, url: found, recovered: true });
           log(`${ch.id}:${lang} was already there: recorded ${found}`);
           continue;
         }
         const made = await ch.post(ctx);
-        updateItem(it, { published: { ...(it.meta.published ?? {}), [ch.id]: { url: made.url, at: date } } });
+        record(x.it, ch.id, { url: made.url, at: date });
         r.posted.push({ channel: ch.id, lang, url: made.url });
         log(`posted ${ch.id}:${lang}: ${made.url}`);
-      } catch (e) {
-        const error = redact(String(e?.message ?? e), hidden);
-        r.errors.push({ channel: ch.id, lang, error });
-        log(`FAILED ${ch.id}:${lang}: ${error}`);
-      }
+      } catch (e) { fail(ch.id, lang, e); }
     }
   }
   if (dryRun) log(`Dry run: ${r.wouldPost.length} posts would go out on ${date}. Nothing posted, nothing changed.`);
@@ -109,7 +155,8 @@ export async function pastePack({ contentDir, date, dryRun = false, log = () => 
     parts.push(`## ${name} (${lang})`, "");
     if (langState(state, lang) !== "passed") { parts.push(`Nothing this week: the language gate for ${lang} is ${langState(state, lang)}.`, ""); continue; }
     const en = (d) => loadItems(join(contentDir, "daily")).find((i) => i.date === d && i.lang === "en");
-    const pick = items.filter((i) => i.lang === lang && checkItem(i, { bundle, languageState: state, source: en(i.date) }).pass).at(-1);
+    const everything = loadItems(join(contentDir, "daily"));
+    const pick = items.filter((i) => i.lang === lang && checkItem(i, { bundle, languageState: state, source: en(i.date), titles: titlesBefore(everything, i) }).pass).at(-1);
     if (!pick) { parts.push("Nothing this week: no item in this language passed every check.", ""); continue; }
     const url = pageUrl(lang, pick.meta.slug);
     parts.push(`Title: ${pick.meta.title}`, "", "~~~~markdown", `> ${AI_LABEL[lang]}`, "", `*${DISCLOSURE[lang]}*`, "", pick.body.trim(), "", `${READ_MORE[lang]}: ${url}?ref=${channel}`, "~~~~", "");
@@ -128,9 +175,11 @@ async function main() {
   const dryRun = process.env.DRY_RUN === "1";
   const hidden = secretValues(process.env);
   const log = (s) => { const t = redact(s, hidden); console.log(t); if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${t}\n`, { flag: "a" }); };
+  const runId = process.env.RUN_ID || "";
   if (cmd === "pastepack") { await pastePack({ contentDir, date, dryRun, log }); return; }
-  if (cmd) { console.error("usage: publish.mjs [pastepack]"); process.exit(2); }
-  const r = await publishDay({ contentDir, date, dryRun, log, bundle: loadBundle(REPO) });
+  if (cmd === "intent") { await markIntents({ contentDir, date, dryRun, log, bundle: loadBundle(REPO), runId: runId || (dryRun ? "dry-run" : "") }); return; }
+  if (cmd) { console.error("usage: publish.mjs [intent | pastepack]"); process.exit(2); }
+  const r = await publishDay({ contentDir, date, dryRun, log, bundle: loadBundle(REPO), runId });
   if (r.errors.length) { log(`${r.errors.length} channel posts failed (above); the others went out.`); process.exitCode = 1; }
 }
 

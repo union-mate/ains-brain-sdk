@@ -2,7 +2,7 @@
 // Never twice: the account's latest threads are read first. The token goes in the form body; GETs carry it in the
 // query (as the API documents), and no error or log shows a URL's query.
 import { call } from "./http.mjs";
-import { needs, secretFor } from "./base.mjs";
+import { needs, secretFor, cacheOf, postLink, hasLink } from "./base.mjs";
 
 const API = "https://graph.threads.net/v1.0";
 const form = (o) => ({ method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
@@ -11,8 +11,8 @@ export default {
   enabled: needs("THREADS_TOKEN"),
   async find(ctx) {
     const t = secretFor(ctx.env, "THREADS_TOKEN", ctx.lang);
-    const r = (await call(ctx.fetch, `${API}/me/threads?fields=id,text,permalink&limit=50&access_token=${encodeURIComponent(t)}`, {}, [t])).json();
-    return (r.data ?? []).find((x) => String(x?.text ?? "").includes(ctx.url))?.permalink ?? null;
+    const r = (cacheOf(ctx).list ??= (await call(ctx.fetch, `${API}/me/threads?fields=id,text,permalink&limit=50&access_token=${encodeURIComponent(t)}`, {}, [t])).json());
+    return (r.data ?? []).find((x) => hasLink(x?.text, postLink(ctx, "threads")))?.permalink ?? null;
   },
   async post(ctx) {
     const t = secretFor(ctx.env, "THREADS_TOKEN", ctx.lang);

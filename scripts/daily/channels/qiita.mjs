@@ -1,6 +1,6 @@
 // Qiita API v2: POST /api/v2/items with a Bearer token (scope write_qiita). No canonical field: the body links back.
 import { call, jsonHeaders } from "./http.mjs";
-import { needs, secretFor, articleBody } from "./base.mjs";
+import { needs, secretFor, articleBody, cacheOf } from "./base.mjs";
 
 const API = "https://qiita.com/api/v2";
 const auth = (ctx) => { const t = secretFor(ctx.env, "QIITA_TOKEN", ctx.lang); return { t, headers: jsonHeaders({ authorization: `Bearer ${t}` }) }; };
@@ -9,7 +9,7 @@ export default {
   enabled: needs("QIITA_TOKEN"),
   async find(ctx) {
     const { t, headers } = auth(ctx);
-    const mine = (await call(ctx.fetch, `${API}/authenticated_user/items?page=1&per_page=100`, { headers }, [t])).json();
+    const mine = (cacheOf(ctx).mine ??= (await call(ctx.fetch, `${API}/authenticated_user/items?page=1&per_page=100`, { headers }, [t])).json());
     return (Array.isArray(mine) ? mine : []).find((x) => x?.title === ctx.item.meta.title)?.url ?? null;
   },
   async post(ctx) {

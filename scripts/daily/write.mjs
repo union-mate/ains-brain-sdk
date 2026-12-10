@@ -7,7 +7,8 @@
  *   node scripts/daily/write.mjs            # today (UTC); DRY_RUN=1 says what it would do: no call, no file change
  *
  * Env: GEMINI_API_KEY (the writing key), DAILY_WRITER_MODEL (default in config.mjs), DAILY_WRITER_THINKING_LEVEL
- * (optional), DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M (US$ per million tokens for the estimate), TODAY,
+ * (optional), DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M (US$ per million tokens; needed when the writer id has no
+ * price in config.mjs PRICE_TABLE), TODAY,
  * CONTENT_DIR, DRY_RUN=1, DAILY_WRITER=fake (offline; only with a CONTENT_DIR outside this repository's content/).
  * A run never spends more than US$0.50 a day (cost.json keeps the day's total across reruns).
  */
@@ -15,12 +16,12 @@ import { join, resolve } from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
-  LANGS, MATRIX, SOCIAL, SITE, AI_LABEL, pageUrl, addDays, today, REPO, CONTENT_DIR, DAILY_CAP_USD, DEFAULT_PRICE_IN_PER_M,
-  DEFAULT_PRICE_OUT_PER_M, DEFAULT_WRITER_MODEL, BACK_FIRST, SPOT_EVERY, BACK_PASS_SCORE, TOPIC_GAP_DAYS,
+  LANGS, MATRIX, SOCIAL, SITE, AI_LABEL, pageUrl, addDays, today, REPO, CONTENT_DIR, DAILY_CAP_USD,
+  DEFAULT_WRITER_MODEL, BACK_FIRST, SPOT_EVERY, BACK_PASS_SCORE, TOPIC_GAP_DAYS,
 } from "./config.mjs";
 import { loadBundle } from "./bundle.mjs";
-import { checkItem, checkSocial } from "./check.mjs";
-import { CostMeter, CostCapError, geminiWriter, fakeWriter } from "./writer.mjs";
+import { checkItem, checkSocial, titlesBefore } from "./check.mjs";
+import { CostMeter, CostCapError, geminiWriter, fakeWriter, pricesFor } from "./writer.mjs";
 import { BANNED_EXAMPLES } from "./rules.mjs";
 import { loadItems, itemFile, itemText, writeIfChanged, writeJSON, readJSON, updateItem, loadState, langState, loadHashes, hashesFile, signature } from "./record.mjs";
 
@@ -156,6 +157,8 @@ export async function writeDay({ contentDir, date, writer, bundle, topics, meter
     try {
       const r = await writer.generate({ task, input, ...req });
       meter.add(r.usage, worst);
+      if (r.modelVersion && writer.versionPriced && !writer.versionPriced(r.modelVersion))
+        meter.stopped = "the writer answered as a version whose price is not in config.mjs (PRICE_TABLE): set DAILY_PRICE_IN_PER_M and DAILY_PRICE_OUT_PER_M";
       return r.text;
     } catch (e) {
       meter.add(e.usage ?? {}, worst); // a failed call may still have been charged: count its worst case
@@ -267,7 +270,7 @@ export async function writeDay({ contentDir, date, writer, bundle, topics, meter
 function recheck({ date, bundle, state, all, log }) {
   const en = all.find((i) => i.date === date && i.lang === "en");
   for (const it of all.filter((i) => i.date === date)) {
-    const c = checkItem(it, { bundle, languageState: state, source: en });
+    const c = checkItem(it, { bundle, languageState: state, source: en, titles: titlesBefore(all, it) });
     updateItem(it, { checks: c, publish: c.pass });
     log(`${c.pass ? "ok  " : "HELD"} ${date} ${it.lang}${c.pass ? "" : `: ${c.reasons.join("; ")}`}`);
   }
@@ -292,7 +295,9 @@ async function main() {
   const topicsFile = existsSync(join(contentDir, "topics.json")) ? join(contentDir, "topics.json") : join(CONTENT_DIR, "topics.json");
   const topics = JSON.parse(readFileSync(topicsFile, "utf8")).topics;
   const bundle = loadBundle(REPO);
-  const meter = new CostMeter({ capUsd: DAILY_CAP_USD, inPerM: Number(process.env.DAILY_PRICE_IN_PER_M || DEFAULT_PRICE_IN_PER_M), outPerM: Number(process.env.DAILY_PRICE_OUT_PER_M || DEFAULT_PRICE_OUT_PER_M) });
+  const model = process.env.DAILY_WRITER_MODEL || DEFAULT_WRITER_MODEL;
+  const prices = pricesFor(model, process.env);
+  const meter = new CostMeter({ capUsd: DAILY_CAP_USD, inPerM: prices.inPerM, outPerM: prices.outPerM });
   let writer;
   if (dryRun) writer = { generate: () => { throw new Error("dry run"); } };
   else if (process.env.DAILY_WRITER === "fake") {
@@ -301,7 +306,7 @@ async function main() {
   } else if (!process.env.GEMINI_API_KEY) {
     summary("::warning::GEMINI_API_KEY is not set: no article written today (content/README.md, owner steps).");
     return;
-  } else writer = geminiWriter({ apiKey: process.env.GEMINI_API_KEY, model: process.env.DAILY_WRITER_MODEL || DEFAULT_WRITER_MODEL, thinkingLevel: process.env.DAILY_WRITER_THINKING_LEVEL || undefined });
+  } else writer = geminiWriter({ apiKey: process.env.GEMINI_API_KEY, model, thinkingLevel: process.env.DAILY_WRITER_THINKING_LEVEL || undefined, pricesExplicit: prices.explicit });
   const r = await writeDay({ contentDir, date, writer, bundle, topics, meter, dryRun, log: summary });
   if (r.cost) summary(`Writer cost today: US$${r.cost.spent_usd.toFixed(4)} of US$${r.cost.cap_usd.toFixed(2)} (${r.cost.calls} calls).`);
 }

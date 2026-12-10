@@ -1,7 +1,7 @@
 // Hashnode (GraphQL, needs the paid Pro plan): off unless HASHNODE_ENABLED=1 and its secrets exist.
 // The canonical field (originalArticleURL) and the header shape are from third-party code; confirm with one test post.
 import { call, jsonHeaders } from "./http.mjs";
-import { secretFor, articleBody } from "./base.mjs";
+import { secretFor, articleBody, cacheOf } from "./base.mjs";
 
 const API = "https://gql.hashnode.com";
 async function gql(ctx, query, variables) {
@@ -18,7 +18,7 @@ export default {
     return missing.length ? `set ${missing.join(", ")}` : true;
   },
   async find(ctx) {
-    const d = await gql(ctx, "query($id: ObjectId!) { publication(id: $id) { posts(first: 50) { edges { node { title url } } } } }", { id: secretFor(ctx.env, "HASHNODE_PUBLICATION_ID", ctx.lang) });
+    const d = (cacheOf(ctx).d ??= await gql(ctx, "query($id: ObjectId!) { publication(id: $id) { posts(first: 50) { edges { node { title url } } } } }", { id: secretFor(ctx.env, "HASHNODE_PUBLICATION_ID", ctx.lang) }));
     return d?.publication?.posts?.edges?.map((e) => e.node).find((n) => n.title === ctx.item.meta.title)?.url ?? null;
   },
   async post(ctx) {

@@ -35,10 +35,17 @@ export const PASTE = { juejin: "zh-Hans", csdn: "zh-Hans", velog: "ko" };
 
 /** The writer's daily spending limit, in US dollars (hard stop). */
 export const DAILY_CAP_USD = 0.5;
-/** Prices used for the running estimate, US$ per million tokens; set high (the 2027 list price of the flash tier),
- *  so the estimate errs high. Override with DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M. */
+/** Prices for the running estimate, US$ per million tokens, per writer id (first match wins), set at the higher
+ *  list price that starts 2027-01-01 so the estimate errs high. An id not listed needs DAILY_PRICE_IN_PER_M and
+ *  DAILY_PRICE_OUT_PER_M, or the run refuses to start; an answer from a version not listed stops the day. */
+export const PRICE_TABLE = [
+  { re: /^gemini-flash-lite-latest$|^gemini-\d+(?:\.\d+)?-flash-lite(?:-[\w.-]+)?$/, inPerM: 0.3, outPerM: 2.5 },
+  { re: /^gemini-flash-latest$|^gemini-\d+(?:\.\d+)?-flash(?:-preview[\w.-]*|-\d+)?$/, inPerM: 1.5, outPerM: 7.5 },
+];
 export const DEFAULT_PRICE_IN_PER_M = 1.5;
 export const DEFAULT_PRICE_OUT_PER_M = 7.5;
+/** Thinking tokens are billed as output; the worst case of a call adds this many on top of its output cap. */
+export const THINKING_ALLOWANCE = 4096;
 export const DEFAULT_WRITER_MODEL = "gemini-flash-latest";
 
 /** Back-translation: every item until this many pass in a row, then one in SPOT_EVERY. */

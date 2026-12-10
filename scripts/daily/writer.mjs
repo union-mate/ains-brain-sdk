@@ -1,28 +1,43 @@
 // The writer: the writing service's REST API (one call = one generateContent request), a running cost meter with a
 // hard daily cap, and a fake writer for offline tests (no network, no key). The writer's id comes from the
 // environment and is never written into an article or a record.
-import { DEFAULT_PRICE_IN_PER_M, DEFAULT_PRICE_OUT_PER_M, DAILY_CAP_USD, DEFAULT_WRITER_MODEL, pageUrl, SITE } from "./config.mjs";
+import { DEFAULT_PRICE_IN_PER_M, DEFAULT_PRICE_OUT_PER_M, DAILY_CAP_USD, DEFAULT_WRITER_MODEL, PRICE_TABLE, THINKING_ALLOWANCE, pageUrl, SITE } from "./config.mjs";
 import { redact } from "./channels/http.mjs";
 
 export class CostCapError extends Error {}
+
+const price = (v, name) => { const n = Number(v); if (!(typeof v === "number" || /^\d+(\.\d+)?$/.test(String(v).trim())) || !Number.isFinite(n) || n <= 0) throw new Error(`${name}: not a price in US$ per million tokens (${v})`); return n; };
+/** The prices for a writer id: DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M when both are set, else the table; an id
+ *  not in the table needs both set. */
+export function pricesFor(model, env = {}) {
+  if (env.DAILY_PRICE_IN_PER_M || env.DAILY_PRICE_OUT_PER_M) {
+    return { inPerM: price(env.DAILY_PRICE_IN_PER_M, "DAILY_PRICE_IN_PER_M"), outPerM: price(env.DAILY_PRICE_OUT_PER_M, "DAILY_PRICE_OUT_PER_M"), explicit: true };
+  }
+  const row = PRICE_TABLE.find((r) => r.re.test(model));
+  if (!row) throw new Error("the writer id set in DAILY_WRITER_MODEL has no price in config.mjs: set DAILY_PRICE_IN_PER_M and DAILY_PRICE_OUT_PER_M");
+  return { inPerM: row.inPerM, outPerM: row.outPerM, explicit: false };
+}
+export const versionPriced = (version) => PRICE_TABLE.some((r) => r.re.test(String(version)));
 
 /** Spending so far today and the cap. reserve() before a call refuses one whose worst case (input estimated high,
  *  output at its token cap) could pass the cap; add() after a call counts what it reported, thinking tokens as output.
  *  A call that cost more than its worst case stops every later call: the estimate can no longer be trusted. */
 export class CostMeter {
   constructor({ capUsd = DAILY_CAP_USD, inPerM = DEFAULT_PRICE_IN_PER_M, outPerM = DEFAULT_PRICE_OUT_PER_M, spentUsd = 0 } = {}) {
-    Object.assign(this, { capUsd, inPerM, outPerM, spentUsd, calls: 0, tokensIn: 0, tokensOut: 0, stopped: null });
+    Object.assign(this, { capUsd: price(capUsd, "cap"), inPerM: price(inPerM, "input price"), outPerM: price(outPerM, "output price"), spentUsd, calls: 0, tokensIn: 0, tokensOut: 0, stopped: null });
   }
   /** Prior spending of the same day (from its cost.json). */
   seed(prior = {}) {
-    this.spentUsd += Number(prior.spent_usd ?? 0); this.calls += Number(prior.calls ?? 0);
+    const spent = Number(prior.spent_usd ?? 0);
+    if (!Number.isFinite(spent) || spent < 0) { this.stopped = "the day's cost record cannot be read"; return this; }
+    this.spentUsd += spent; this.calls += Number(prior.calls ?? 0);
     this.tokensIn += Number(prior.tokens_in ?? 0); this.tokensOut += Number(prior.tokens_out ?? 0);
     if (prior.stopped) this.stopped = prior.stopped;
     return this;
   }
   /** Input tokens estimated high: half the UTF-8 bytes (English runs near a quarter; CJK near a third). */
   estimateIn = (text) => Math.ceil(Buffer.byteLength(String(text), "utf8") / 2);
-  worstCase(input, maxOut) { return (this.estimateIn(input) * this.inPerM + maxOut * this.outPerM) / 1e6; }
+  worstCase(input, maxOut) { return (this.estimateIn(input) * this.inPerM + (maxOut + THINKING_ALLOWANCE) * this.outPerM) / 1e6; }
   reserve(input, maxOut) {
     if (this.stopped) throw new CostCapError(`cost cap: ${this.stopped}`);
     const worst = this.worstCase(input, maxOut);
@@ -45,10 +60,12 @@ export class CostMeter {
 }
 
 /** The writing service: POST .../models/<id>:generateContent, key in the x-goog-api-key header (never the URL). */
-export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = globalThis.fetch, thinkingLevel, temperature = 0.4 }) {
+export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = globalThis.fetch, thinkingLevel, temperature = 0.4, pricesExplicit = false }) {
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   return {
+    /** Whether the version that answered has a known price (explicit prices cover any version). */
+    versionPriced: (v) => pricesExplicit || versionPriced(v),
     async generate({ system, user, maxOutputTokens, json = false }) {
       const generationConfig = { maxOutputTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}), ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}) };
       let res, text;
@@ -67,7 +84,7 @@ export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = glo
       const usage = body.usageMetadata ?? {};
       if (!c) throw Object.assign(new Error(`writing service gave no text (${body.promptFeedback?.blockReason ?? "no candidate"})`), { usage });
       if (c.finishReason && c.finishReason !== "STOP") throw Object.assign(new Error(`writing service stopped early: ${c.finishReason}`), { usage });
-      return { text: (c.content?.parts ?? []).map((p) => p.text ?? "").join(""), usage, finishReason: c.finishReason };
+      return { text: (c.content?.parts ?? []).map((p) => p.text ?? "").join(""), usage, finishReason: c.finishReason, modelVersion: body.modelVersion };
     },
   };
 }
@@ -132,7 +149,7 @@ function fakeSource({ topic, bundle, date }) {
 
 /** A writer that needs no network: it builds a passing article from the bundle, "translates" by copying, scores
  *  back-translations with backScore, and writes varied social posts (or socialText()). Records each call. */
-export function fakeWriter({ usage = { promptTokenCount: 2000, candidatesTokenCount: 800 }, backScore = 0.95, socialText } = {}) {
+export function fakeWriter({ usage = { promptTokenCount: 2000, candidatesTokenCount: 800 }, backScore = 0.95, socialText, modelVersion } = {}) {
   const calls = [];
   return {
     calls,
@@ -154,7 +171,7 @@ export function fakeWriter({ usage = { promptTokenCount: 2000, candidatesTokenCo
         }
         out = JSON.stringify({ posts });
       } else throw new Error(`fake writer: unknown task ${task}`);
-      return { text: out, usage: { ...usage } };
+      return { text: out, usage: { ...usage }, modelVersion };
     },
   };
 }
