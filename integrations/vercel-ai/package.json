@@ -36,8 +36,7 @@
     "url": "https://github.com/union-mate/ains-brain-sdk/issues"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "license": "MIT",
   "engines": {
