@@ -44,6 +44,44 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  vercel-ai:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ai: ""        # the lockfile: ai 7, zod 4
+            zod: ""
+          - ai: "^5"
+            zod: "^3.25.76"
+          - ai: "^6"
+            zod: "^3.25.76"
+    defaults:
+      run:
+        working-directory: integrations/vercel-ai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - if: matrix.ai != ''
+        run: npm install --no-save --no-audit --no-fund "ai@${{ matrix.ai }}" "zod@${{ matrix.zod }}"
+      - run: npm run typecheck
+      - run: npm test
+
+  crewai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install ./integrations/crewai
+      - run: python -m unittest discover -s integrations/crewai/tests -v
+      - run: python -m build integrations/crewai --outdir dist
+
   go:
     runs-on: ubuntu-latest
     defaults:

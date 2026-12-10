@@ -1,0 +1,38 @@
+[project]
+name = "crewai-ains-brain"
+version = "0.1.0b1"
+description = "CrewAI tools for AINS Brain: long-term memory per end user, with each fact's history."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "ains-brain>=0.1.0b1,<0.2",
+    "crewai>=1.0.0,<2",
+    "pydantic>=2,<3",
+]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["crewai", "tools", "ains", "ains-brain", "ai-memory", "agent-memory", "long-term-memory"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://brain.ai-no-te.io/?ref=crewai"
+Documentation = "https://dev-brain.ai-no-te.io/docs/integrations?ref=crewai"
+Repository = "https://github.com/union-mate/ains-brain-sdk"
+Source = "https://github.com/union-mate/ains-brain-sdk/tree/main/integrations/crewai"
+
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
