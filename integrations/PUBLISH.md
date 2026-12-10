@@ -6,6 +6,10 @@ Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, lat
 |---|---|---|---|
 | `ains-brain-ai-sdk` | npm | `0.1.0-beta.1` | `integrations/vercel-ai` |
 | `crewai-ains-brain` | PyPI | `0.1.0b1` | `integrations/crewai` |
+| `langchain-ains-brain` | PyPI | `0.1.0b1` | `integrations/langgraph` (not published yet: step 5) |
+| `ains-brain-openai-agents` | PyPI | `0.1.0b1` | `integrations/openai-agents` (not published yet: step 6) |
+| `ains-brain-mastra` | npm | `0.1.0-beta.1` | `integrations/mastra` (not published yet: step 7) |
+| `llama-index-tools-ains-brain` | PyPI | `0.1.0b1` | `integrations/llamaindex` (not published yet: step 8) |
 
 ## Before
 
@@ -178,3 +182,77 @@ Text for our own pages or posts, if wanted:
 crewai-ains-brain: CrewAI tools for AINS Brain, long-term memory per end user with each fact's history.
 pip install --pre crewai-ains-brain   https://brain.ai-no-te.io/?ref=crewai
 ```
+
+## 5 to 8. The framework packages of 2026-12-10 (branch `growth/2026-12-10-frameworks`)
+
+Publish all four **before** this branch reaches `main`: `integrations/README.md` already tells people to install
+them. The listings for each are in `LISTINGS_2026-12-10.md`. Each PyPI upload asks for `__token__` and a PyPI API
+token at the prompt; a project-scoped token can only be made after the first upload, so the first one needs an
+account-wide token (then replace it with a project-scoped one).
+
+### 5. PyPI: `langchain-ains-brain`
+
+```bash
+cd integrations/langgraph
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install --upgrade build twine
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 41 tests, no network (LangChain standard tests included)
+rm -rf dist build src/*.egg-info && python3 -m build
+python3 -m twine check dist/*
+python3 -m twine upload dist/*
+deactivate
+```
+
+### 6. PyPI: `ains-brain-openai-agents`
+
+```bash
+cd integrations/openai-agents
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install --upgrade build twine
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 12 tests, no network
+rm -rf dist build src/*.egg-info && python3 -m build
+python3 -m twine check dist/*
+python3 -m twine upload dist/*
+deactivate
+```
+
+### 7. npm: `ains-brain-mastra`
+
+Needs Node 22.13 or later (`@mastra/core` requires it; tests ran on 22.12 with an engine warning).
+
+```bash
+cd integrations/mastra
+npm ci && npm run typecheck && npm test      # 14 tests, no network
+npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
+npm login                                    # the npm account that owns ains-brain
+npm publish --access public --tag beta
+npm dist-tag add ains-brain-mastra@0.1.0-beta.1 latest   # only if `npm view ains-brain-mastra dist-tags` lacks latest
+```
+
+### 8. PyPI: `llama-index-tools-ains-brain`
+
+```bash
+cd integrations/llamaindex
+python3 -m venv .venv && . .venv/bin/activate
+python3 -m pip install --upgrade build twine
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 13 tests, no network
+rm -rf dist && python3 -m build
+python3 -m twine check dist/*
+python3 -m twine upload dist/*
+deactivate
+```
+
+### After each
+
+From a fresh venv (or an empty npm folder), install from the registry and run the README example once against a
+test key:
+
+```bash
+pip install --pre langchain-ains-brain==0.1.0b1 langchain           # then the README's create_agent example
+pip install --pre ains-brain-openai-agents==0.1.0b1                 # then the README's Runner example
+pip install --pre llama-index-tools-ains-brain==0.1.0b1             # then the README's FunctionAgent example
+npm install ains-brain ains-brain-mastra@beta @mastra/core zod       # then the README's Agent example
+```
+
+Then update `dev-brain.ai-no-te.io/docs/integrations` (console repo, `site/docs/integrations.mdx`): one tab per
+package with its install line and example, so the listings can point at our own docs.
