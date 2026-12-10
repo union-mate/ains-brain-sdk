@@ -107,6 +107,25 @@ test("a run that posted but did not record: the next run records the live articl
   assert.equal(parseArticle(readFileSync(join(dir, "2026-12-15-a-one.md"), "utf8")).meta.published_url, "https://dev.to/ains/a-one");
 });
 
+test("URLs that could not be committed (push refused) do not stall the queue: recorded, and the next one posted once", async () => {
+  const dir = queue({ "2026-12-15-a-one.md": article("2026-12-15", "a-one"), "2026-12-22-b-two.md": article("2026-12-22", "b-two") });
+  const dev = fakeDevto({ mine: [{ id: 7, title: "Article a-one", url: "https://dev.to/ains/a-one", published: true }] });
+  const r = await publishNext({ dir, today: "2026-12-22", apiKey: "k", fetch: dev.fetch });
+  assert.equal(r.action, "published");
+  assert.deepEqual(r.recorded, ["https://dev.to/ains/a-one"]);
+  const posts = dev.calls.filter((c) => c.method === "POST");
+  assert.equal(posts.length, 1);
+  assert.equal(JSON.parse(posts[0].body).article.title, "Article b-two");
+  assert.equal(dev.calls.filter((c) => c.url.includes("/me/all")).length, 1, "the account's articles are read once");
+});
+
+test("a failed post says why (Dev.to's answer), without the key", async () => {
+  const dir = queue({ "2026-12-15-a-one.md": article("2026-12-15", "a-one") });
+  const dev = fakeDevto({ postStatus: 422 });
+  await assert.rejects(publishNext({ dir, today: "2026-12-15", apiKey: "secret-key", fetch: dev.fetch }),
+    (e) => /422/.test(e.message) && /nope/.test(e.message) && !e.message.includes("secret-key"));
+});
+
 test("an unpublished draft with the same title stops the run (no post, no change)", async () => {
   const dir = queue({ "2026-12-15-a-one.md": article("2026-12-15", "a-one") });
   const dev = fakeDevto({ mine: [{ id: 7, title: "Article a-one", url: "https://dev.to/ains/a-one-draft", published: false }] });

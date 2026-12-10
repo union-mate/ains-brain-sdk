@@ -65,10 +65,11 @@ export function loadQueue(dir) {
     .sort((a, b) => (a.meta.publish_on < b.meta.publish_on ? -1 : a.meta.publish_on > b.meta.publish_on ? 1 : a.name < b.name ? -1 : 1));
 }
 
-/** The oldest article whose publish_on is today or earlier and that has no published_url. */
-export function nextDue(articles, today) {
-  return articles.find((a) => DATE.test(a.meta.publish_on ?? "") && a.meta.publish_on <= today && !a.meta.published_url) ?? null;
-}
+/** Articles whose publish_on is today or earlier and that have no published_url, oldest first. */
+export const dueArticles = (articles, today) =>
+  articles.filter((a) => DATE.test(a.meta.publish_on ?? "") && a.meta.publish_on <= today && !a.meta.published_url);
+/** The oldest due article. */
+export const nextDue = (articles, today) => dueArticles(articles, today)[0] ?? null;
 
 export const tagsOf = (a) => String(a.meta.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
 const stripCode = (s) => s.replace(/```[\s\S]*?```/g, " ");
@@ -115,44 +116,52 @@ async function devto(fetchFn, apiKey, path, init = {}) {
     headers: { "Content-Type": "application/json", "api-key": apiKey, ...(init.headers ?? {}) },
   });
   const text = await res.text();
-  if (!res.ok) throw new Error(`Dev.to API failed (${res.status}) on ${path}`);
+  if (!res.ok) throw new Error(`Dev.to API failed (${res.status}) on ${path}: ${text.slice(0, 300).replaceAll(apiKey, "[key]")}`);
   try { return JSON.parse(text); } catch { throw new Error(`Dev.to API answered ${path} with a body that is not JSON`); }
 }
 
-/** Publishes the next due article. Returns what it did; throws (and changes nothing) when it cannot. */
+/** Publishes the next due article. Returns what it did; throws (and posts nothing more) when it cannot.
+ *  Due articles Dev.to already has (posted by a run whose commit of the URL was refused or failed) are recorded and
+ *  skipped, so the queue moves on even when the URL could not be committed; at most one new article per run. */
 export async function publishNext({ dir, today, dryRun = false, apiKey, fetch: fetchFn = globalThis.fetch, log = () => {} }) {
-  const due = nextDue(loadQueue(dir), today);
-  if (!due) { log(`Nothing due on ${today}.`); return { action: "none" }; }
-  const errors = checkArticle(due);
-  if (errors.length) throw new Error(`${due.name} cannot be published:\n- ${errors.join("\n- ")}`);
+  const due = dueArticles(loadQueue(dir), today);
+  if (!due.length) { log(`Nothing due on ${today}.`); return { action: "none" }; }
+  for (const a of due) {
+    const errors = checkArticle(a);
+    if (errors.length) throw new Error(`${a.name} cannot be published:\n- ${errors.join("\n- ")}`);
+  }
   if (dryRun) {
-    log(`Dry run: would publish ${due.name} ("${due.meta.title}"), tags ${tagsOf(due).join(", ")}. Nothing posted, nothing changed.`);
-    return { action: "dry-run", file: due.file, payload: devtoPayload(due) };
+    const a = due[0];
+    log(`Dry run: would publish ${a.name} ("${a.meta.title}"), tags ${tagsOf(a).join(", ")}, unless Dev.to already has it. Nothing posted, nothing changed.`);
+    return { action: "dry-run", file: a.file, payload: devtoPayload(a) };
   }
   if (!apiKey) throw new Error("DEVTO_API_KEY is not set: nothing published.");
 
-  const record = (url, id) => {
-    let text = readFileSync(due.file, "utf8");
+  const record = (a, url, id) => {
+    let text = readFileSync(a.file, "utf8");
     text = setField(text, "published_url", url);
     if (id !== undefined && id !== null) text = setField(text, "devto_id", id);
-    writeFileSync(due.file, text, "utf8");
+    writeFileSync(a.file, text, "utf8");
   };
 
-  // Already on Dev.to (posted by a run that could not record it)? Record it instead of posting again.
   const mine = await devto(fetchFn, apiKey, "/articles/me/all?per_page=1000");
-  const same = Array.isArray(mine) ? mine.find((x) => x?.title === due.meta.title) : undefined;
-  if (same) {
-    if (!same.published) throw new Error(`${due.name}: an unpublished Dev.to draft has the same title; publish or delete it by hand, then rerun.`);
-    record(same.url, same.id);
-    log(`${due.name} was already on Dev.to: recorded ${same.url}`);
-    return { action: "recorded-existing", file: due.file, url: same.url };
+  const recorded = [];
+  for (const a of due) {
+    const same = Array.isArray(mine) ? mine.find((x) => x?.title === a.meta.title) : undefined;
+    if (same) {
+      if (!same.published) throw new Error(`${a.name}: an unpublished Dev.to draft has the same title; publish or delete it by hand, then rerun.`);
+      record(a, same.url, same.id);
+      recorded.push(same.url);
+      log(`${a.name} was already on Dev.to: recorded ${same.url}`);
+      continue;
+    }
+    const made = await devto(fetchFn, apiKey, "/articles", { method: "POST", body: JSON.stringify(devtoPayload(a)) });
+    if (!made?.url) throw new Error(`${a.name}: Dev.to answered without a URL`);
+    record(a, made.url, made.id);
+    log(`Published ${a.name}: ${made.url}`);
+    return { action: "published", file: a.file, url: made.url, recorded };
   }
-
-  const made = await devto(fetchFn, apiKey, "/articles", { method: "POST", body: JSON.stringify(devtoPayload(due)) });
-  if (!made?.url) throw new Error(`${due.name}: Dev.to answered without a URL`);
-  record(made.url, made.id);
-  log(`Published ${due.name}: ${made.url}`);
-  return { action: "published", file: due.file, url: made.url };
+  return { action: "recorded-existing", file: due.at(-1).file, url: recorded.at(-1), recorded };
 }
 
 /** A Zenn copy of an article: Zenn's own front matter, kept as a draft (published: false). */

@@ -40,7 +40,7 @@ const query = "What class is my character?";
 const now = (await brain.recall({ user_id: player, query })).facts[0];
 const before = (await brain.recall({ user_id: player, query, as_of: "2026-06-01T00:00:00Z" })).facts[0];
 
-// What became of the old fact: recorded, then replaced, and by which fact.
+// What became of the old fact: recorded, then replaced.
 const past = await brain.history(player, before.id);
 console.log(now.fact, "| was:", past.fact.fact, "|", past.changes.map((c) => c.kind).join(" → "));
 ```
@@ -56,7 +56,7 @@ await brain.correct({ user_id: player, fact_id: before.id, kind: "never_true", n
 ## Putting it in the dialogue loop
 
 - **Before an NPC speaks**, recall the few facts its lines depend on (class, faction, last quest) and pass them, with their dates, to whatever writes the line.
-- **After the player states something about themselves**, call `retain` with the in-game time you want to keep.
+- **After the player states something about themselves**, call `retain` with the real time it was said (a timestamp with a time zone, not a date on the game's calendar).
 - **Keep writes short.** One sentence that says one thing is easiest to replace or correct later.
 - **Keep the API key on your server.** The game client talks to your server, never to the memory directly.
 
@@ -64,8 +64,10 @@ Export and delete of one player's memory are free, one call each, which covers "
 
 ## Before you try it
 
-A free test key (no card) reaches a sandbox with a demo person whose city changed; `as_of` and `history` work on her. In test mode each sentence is stored as given; replacing older facts and applying `occurred_at` need a live key. The service is in public beta: storing, recall, `as_of`, corrections and history are in preview.
+- The snippet needs a live key. In test mode each sentence is stored as given: replacing older facts and applying `occurred_at` need a live key.
+- A free test key (no card) reaches a sandbox with a demo person, Mia, who moved from Lyon to Paris. Recall "Where Mia lives" with `as_of` set to 2026-02-01 and her earlier city comes back.
+- The service is in public beta: storing, recall, `as_of`, corrections and history are in preview.
 
 ## Try it
 
-Get a test key and give your NPCs a memory that keeps up: https://dev-brain.ai-no-te.io/?ref=devto-game-npc-memory
+Get a free test key, try `as_of` on the demo person, then run the snippet with a live key: https://dev-brain.ai-no-te.io/?ref=devto-game-npc-memory

@@ -71,8 +71,10 @@ Export and delete of one client's memory are free, one call each.
 
 ## Before you try it
 
-A free test key (no card) reaches a sandbox with a demo person whose city changed, and `as_of` works on her history. In test mode each sentence is stored as given; replacing older facts and applying `occurred_at` need a live key. The service is in public beta: storing, recall, `as_of`, corrections and history are in preview.
+- The snippet needs a live key. In test mode each sentence is stored as given: replacing older facts and applying `occurred_at` need a live key.
+- A free test key (no card) reaches a sandbox with a demo person, Mia, who moved from Lyon to Paris. Recall "Where Mia lives" with `as_of` set to 2026-02-01 and her earlier city comes back.
+- The service is in public beta: storing, recall, `as_of`, corrections and history are in preview.
 
 ## Try it
 
-Get a test key and run the snippet: https://dev-brain.ai-no-te.io/?ref=devto-booking-assistant
+Get a free test key, try `as_of` on the demo person, then run the snippet with a live key: https://dev-brain.ai-no-te.io/?ref=devto-booking-assistant

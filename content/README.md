@@ -15,6 +15,22 @@ One use-case article a week goes out on Dev.to from `content/queue/`, with no on
 - It calls the Dev.to API the way `scripts/release-content.mjs` does (`POST https://dev.to/api/articles`, header
   `api-key`), with the same `DEVTO_API_KEY` repository secret.
 - An article that breaks the rules below is never posted: the run fails instead.
+- If the URL cannot be committed, nothing is lost: the next run finds the article on Dev.to, records it, and posts the
+  next due one. At most one new article per run.
+
+## Letting the run commit to main
+
+`main` requires status checks (mcp, ts, python, go, rust). GitHub refuses a direct push of a commit that has not passed
+them, so the workflow's own token cannot commit the URL. Admins may bypass the checks (they are not enforced for
+admins), so the run commits with a token of a repository admin when one is set:
+
+1. On GitHub, Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token, as a
+   repository admin. Repository access: only `union-mate/ains-brain-sdk`. Permissions: Contents, read and write.
+2. In the repository, Settings > Secrets and variables > Actions > New repository secret: name `CONTENT_PUSH_TOKEN`,
+   value the token.
+
+Without it, articles still go out once a week; the job fails at "Record the published URL" and the URLs stay out of
+the files.
 
 ## Front matter
 

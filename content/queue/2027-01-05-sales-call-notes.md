@@ -70,8 +70,11 @@ The first answer is the briefing for the next call. The second is the contact du
 
 ## Before you try it
 
-A free test key (no card) reaches a sandbox with a demo person, and `as_of` works on her history. In test mode each sentence is stored as given; replacing older facts and applying `occurred_at` need a live key. The service is in public beta: storing, recall, `as_of`, corrections and history are in preview. Export and delete of one account's memory are free, one call each.
+- The snippet needs a live key. In test mode each sentence is stored as given: replacing older facts and applying `occurred_at` need a live key.
+- A free test key (no card) reaches a sandbox with a demo person, Mia, who moved from Lyon to Paris. Recall "Where Mia lives" with `as_of` set to 2026-02-01 and her earlier city comes back.
+- The service is in public beta: storing, recall, `as_of`, corrections and history are in preview.
+- Export and delete of one end user are free, one call each.
 
 ## Try it
 
-Get a test key and give your crew a memory: https://dev-brain.ai-no-te.io/?ref=devto-sales-call-notes
+Get a free test key, try `as_of` on the demo person, then run the snippet with a live key: https://dev-brain.ai-no-te.io/?ref=devto-sales-call-notes
