@@ -66,8 +66,9 @@ export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = glo
   return {
     /** Whether the version that answered has a known price (explicit prices cover any version). */
     versionPriced: (v) => pricesExplicit || versionPriced(v),
-    async generate({ system, user, maxOutputTokens, json = false }) {
-      const generationConfig = { maxOutputTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}), ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}) };
+    async generate({ system, user, maxOutputTokens, json = false, thinkingLevel: perCall }) {
+      const level = thinkingLevel || perCall; // the env value, when set, wins over the task's own level
+      const generationConfig = { maxOutputTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}), ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}) };
       let res, text;
       try {
         res = await fetch(url, {

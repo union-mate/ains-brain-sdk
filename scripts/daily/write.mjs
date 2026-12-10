@@ -27,6 +27,9 @@ import { loadItems, itemFile, itemText, writeIfChanged, writeJSON, readJSON, upd
 
 const LANG_NAME = { ja: "Japanese", "zh-Hans": "Simplified Chinese", ko: "Korean", es: "Spanish", "pt-BR": "Brazilian Portuguese", de: "German", fr: "French" };
 const MAX_OUT = { source: 8192, translate: 8192, back: 6144, score: 1024, social: 2048 };
+/** Reasoning per task: hidden reasoning is billed as output and counts against the output cap, so a translation
+ *  left at the default level ran out of room (trial day 2026-12-11). DAILY_WRITER_THINKING_LEVEL overrides all. */
+const THINK = { source: "low", translate: "minimal", back: "minimal", score: "minimal", social: "minimal" };
 const SOCIAL_LIMIT = { x: "at most 150 characters (75 for Japanese, Chinese or Korean)", bluesky: "at most 200 characters", mastodon: "at most 350 characters", threads: "at most 350 characters", linkedin: "at most 600 characters" };
 
 // ---------------------------------------------------------------- topic choice and back-translation schedule
@@ -93,24 +96,24 @@ export function requestFor(task, input) {
     const system = `You write one developer tutorial for the AINS Brain blog. AINS Brain is a memory API for AI agents: it stores dated facts about each end user of an app.\n${RULES(input.topic.id)}\nAnswer with JSON only: {"title": string (under 80 characters), "description": string (one sentence, under 155 characters), "slug": string (lowercase words joined by hyphens, under 60 characters), "body_markdown": string}.`;
     let user = `DATE: ${input.date}\nTOPIC: ${JSON.stringify({ use_case: input.topic.label, angle: input.topic.angle, calls: input.topic.calls })}\nFACTS: ${JSON.stringify(facts)}\nSDK:\n${sdkSummary(input.bundle)}`;
     if (task === "repair_source") user += `\n\nYOUR DRAFT:\n${JSON.stringify(input.draft)}\n\nThe checks found these problems; fix every one and keep the rest:\n- ${input.problems.join("\n- ")}`;
-    return { system, user, maxOutputTokens: MAX_OUT.source, json: true };
+    return { system, user, maxOutputTokens: MAX_OUT.source, json: true, thinkingLevel: THINK.source };
   }
   if (task === "translate" || task === "repair_translate") {
     const system = `Translate a developer article from English into ${LANG_NAME[input.lang]} for developers. Keep exactly: every heading line (same count and level, heading text translated), every code block character for character (you may translate only comment lines that start with //), every number, date, endpoint, field name, link and product name. Do not add or drop sentences. Never use these words: ${BANNED_EXAMPLES}. Do not mention human languages or translation. Answer with JSON only: {"title": string, "description": string, "body_markdown": string}.`;
     let user = JSON.stringify({ title: input.source.title, description: input.source.description, body_markdown: input.source.body });
     if (task === "repair_translate") user += `\n\nYOUR DRAFT:\n${JSON.stringify(input.draft)}\n\nThe checks found these problems; fix every one:\n- ${input.problems.join("\n- ")}`;
-    return { system, user, maxOutputTokens: MAX_OUT.translate, json: true };
+    return { system, user, maxOutputTokens: MAX_OUT.translate, json: true, thinkingLevel: THINK.translate };
   }
-  if (task === "back") return { system: "Translate this developer article into English, sentence by sentence, as literally as reads naturally. Keep code blocks as they are. Answer with the English text only.", user: input.text, maxOutputTokens: MAX_OUT.back, json: false };
+  if (task === "back") return { system: "Translate this developer article into English, sentence by sentence, as literally as reads naturally. Keep code blocks as they are. Answer with the English text only.", user: input.text, maxOutputTokens: MAX_OUT.back, json: false, thinkingLevel: THINK.back };
   if (task === "score") {
     return {
       system: 'Compare two English developer articles: SOURCE and BACK (a translation of SOURCE translated back). Do they say the same things: the same facts, numbers, steps, warnings and code? Wording may differ. Answer with JSON only: {"score": number from 0 to 1, "same_meaning": boolean, "differences": [at most 3 short strings]}. same_meaning is false if any fact, number, step or code differs or is missing.',
-      user: `SOURCE:\n${input.source}\n\nBACK:\n${input.back}`, maxOutputTokens: MAX_OUT.score, json: true,
+      user: `SOURCE:\n${input.source}\n\nBACK:\n${input.back}`, maxOutputTokens: MAX_OUT.score, json: true, thinkingLevel: THINK.score,
     };
   }
   if (task === "social") {
     const system = `Write one short post per channel about the article below, in ${input.lang === "en" ? "English" : LANG_NAME[input.lang]}, for developers. Each post is written fresh: a different opening and a different concrete detail from the article (a fact, a field or a call). Lengths: ${input.channels.map((c) => `${c} ${SOCIAL_LIMIT[c]}`).join("; ")}. No link and no AI label (both are added). At most one hashtag. Same rules as the article: only facts in it, never these words: ${BANNED_EXAMPLES}; no superlatives; do not mention human languages or translation. Answer with JSON only: {"posts": {${input.channels.map((c) => `"${c}": string`).join(", ")}}}.`;
-    return { system, user: JSON.stringify({ title: input.title, body_markdown: input.body }), maxOutputTokens: MAX_OUT.social, json: true };
+    return { system, user: JSON.stringify({ title: input.title, body_markdown: input.body }), maxOutputTokens: MAX_OUT.social, json: true, thinkingLevel: THINK.social };
   }
   throw new Error(`unknown task ${task}`);
 }

@@ -12,7 +12,7 @@ import { LANGS, MATRIX, pageUrl, addDays } from "./config.mjs";
 import { loadBundle } from "./bundle.mjs";
 import { checkItem, checkSocial } from "./check.mjs";
 import { fakeWriter, geminiWriter, CostMeter, CostCapError } from "./writer.mjs";
-import { writeDay, pickTopic, needsBackTranslation } from "./write.mjs";
+import { writeDay, pickTopic, needsBackTranslation, requestFor } from "./write.mjs";
 import { publishDay, pastePack, capAllows, markIntents } from "./publish.mjs";
 import { loadItems, signature, nearDuplicate } from "./record.mjs";
 import { languageCheck } from "./language-check.mjs";
@@ -151,6 +151,15 @@ test("the writing service call: model from env, key in a header (never the URL),
   assert.equal(seen[0].url, "https://generativelanguage.googleapis.com/v1beta/models/some-writer-id:generateContent");
   assert.equal(seen[0].init.headers["x-goog-api-key"], "k-123");
   assert.equal(JSON.parse(seen[0].init.body).generationConfig.maxOutputTokens, 777);
+  // reasoning per task: translations and checks at the lowest level, the source article low; the env value wins
+  await w.generate({ system: "s", user: "u", maxOutputTokens: 9, thinkingLevel: "minimal" });
+  assert.equal(JSON.parse(seen[1].init.body).generationConfig.thinkingConfig.thinkingLevel, "minimal");
+  const fixed = geminiWriter({ apiKey: "k", model: "m", fetch, thinkingLevel: "high" });
+  await fixed.generate({ system: "s", user: "u", maxOutputTokens: 9, thinkingLevel: "minimal" });
+  assert.equal(JSON.parse(seen[2].init.body).generationConfig.thinkingConfig.thinkingLevel, "high");
+  for (const [task, level] of [["translate", "minimal"], ["back", "minimal"], ["score", "minimal"], ["social", "minimal"]]) {
+    assert.equal(requestFor(task, { lang: "ja", source: { title: "t", description: "d", body: "b" }, text: "x", back: "y", channels: ["bluesky"], title: "t", body: "b" }).thinkingLevel, level, task);
+  }
   const bad = geminiWriter({ apiKey: "k-123", model: "m", fetch: async () => new Response('{"error":"bad key k-123"}', { status: 400 }) });
   await assert.rejects(bad.generate({ system: "s", user: "u", maxOutputTokens: 10 }), (e) => /400/.test(e.message) && !e.message.includes("k-123"));
   const cut = geminiWriter({ apiKey: "k", model: "m", fetch: async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "{" }] }, finishReason: "MAX_TOKENS" }], usageMetadata: {} }), { status: 200 }) });
