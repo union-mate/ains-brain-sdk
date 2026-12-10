@@ -6,10 +6,10 @@ Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, lat
 |---|---|---|---|
 | `ains-brain-ai-sdk` | npm | `0.1.0-beta.1` | `integrations/vercel-ai` |
 | `crewai-ains-brain` | PyPI | `0.1.0b1` | `integrations/crewai` |
-| `langchain-ains-brain` | PyPI | `0.1.0b1` | `integrations/langgraph` (not published yet: step 5) |
-| `ains-brain-openai-agents` | PyPI | `0.1.0b1` | `integrations/openai-agents` (not published yet: step 6) |
-| `ains-brain-mastra` | npm | `0.1.0-beta.1` | `integrations/mastra` (not published yet: step 7) |
-| `llama-index-tools-ains-brain` | PyPI | `0.1.0b1` | `integrations/llamaindex` (not published yet: step 8) |
+| `langchain-ains-brain` | PyPI | `0.1.0b1` | `integrations/langgraph` (not published yet: step 5, waits on the owner's PyPI step) |
+| `ains-brain-openai-agents` | PyPI | `0.1.0b1` | `integrations/openai-agents` (not published yet: step 5, waits on the owner's PyPI step) |
+| `ains-brain-mastra` | npm | `0.1.0-beta.1` | `integrations/mastra` (step 6) |
+| `llama-index-tools-ains-brain` | PyPI | `0.1.0b1` | `integrations/llamaindex` (not published yet: step 5, waits on the owner's PyPI step) |
 
 ## Before
 
@@ -25,7 +25,7 @@ Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, lat
 
 ```bash
 cd integrations/vercel-ai
-npm ci && npm run typecheck && npm test      # 15 tests, no network
+npm ci && npm run typecheck && npm test      # 14 tests, no network
 npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
 npm login                                    # the npm account that owns ains-brain
 npm publish --access public --tag beta
@@ -183,64 +183,46 @@ crewai-ains-brain: CrewAI tools for AINS Brain, long-term memory per end user wi
 pip install --pre crewai-ains-brain   https://brain.ai-no-te.io/?ref=crewai
 ```
 
-## 5 to 8. The framework packages of 2026-12-10 (branch `growth/2026-12-10-frameworks`)
+## 5 to 8. The framework packages of 2026-12-10 (workflow `publish-integrations.yml`)
 
-Publish all four **before** this branch reaches `main`: `integrations/README.md` already tells people to install
-them. The listings for each are in `LISTINGS_2026-12-10.md`. Each PyPI upload asks for `__token__` and a PyPI API
-token at the prompt; a project-scoped token can only be made after the first upload, so the first one needs an
-account-wide token (then replace it with a project-scoped one).
-
-### 5. PyPI: `langchain-ains-brain`
-
-```bash
-cd integrations/langgraph
-python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 43 tests, no network (LangChain standard tests included)
-rm -rf dist build src/*.egg-info && python3 -m build
-python3 -m twine check dist/*
-python3 -m twine upload dist/*
-deactivate
-```
-
-### 6. PyPI: `ains-brain-openai-agents`
+The four packages publish from GitHub Actions, workflow `.github/workflows/publish-integrations.yml`: run it by
+hand (Actions, "Publish framework integrations", Run workflow, pick the package) or push a tag
+`integrations-<name>-v<version>`, where `<name>` is `mastra`, `langgraph`, `openai-agents` or `llamaindex`
+and `<version>` must equal the package's version. Each job runs the package's own tests, builds it, and skips the
+upload when that version is already on the registry. The listings for each are in `LISTINGS_2026-12-10.md`.
 
 ```bash
-cd integrations/openai-agents
-python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 14 tests, no network
-rm -rf dist build src/*.egg-info && python3 -m build
-python3 -m twine check dist/*
-python3 -m twine upload dist/*
-deactivate
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=mastra
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=langgraph
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=openai-agents
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=llamaindex
 ```
 
-### 7. npm: `ains-brain-mastra`
+### 5. PyPI (owner, once): add three pending publishers
 
-Needs Node 22.13 or later (`@mastra/core` requires it; tests ran on 22.12 with an engine warning).
+The three PyPI projects do not exist yet, and Trusted Publishing can create a project only after its owner adds a
+"pending publisher" for that name. Until then the three PyPI jobs fail at the upload step. On pypi.org, logged in as
+the account that owns `ains-brain`:
 
-```bash
-cd integrations/mastra
-npm ci && npm run typecheck && npm test      # 15 tests, no network
-npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
-npm login                                    # the npm account that owns ains-brain
-npm publish --access public --tag beta
-npm dist-tag add ains-brain-mastra@0.1.0-beta.1 latest   # only if `npm view ains-brain-mastra dist-tags` lacks latest
-```
+1. Open https://pypi.org/manage/account/publishing/
+2. Under "Add a new pending publisher", choose the **GitHub** tab and fill the form three times, once per row:
 
-### 8. PyPI: `llama-index-tools-ains-brain`
+| PyPI Project Name | Owner | Repository name | Workflow name | Environment name |
+|---|---|---|---|---|
+| `langchain-ains-brain` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
+| `ains-brain-openai-agents` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
+| `llama-index-tools-ains-brain` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
 
-```bash
-cd integrations/llamaindex
-python3 -m venv .venv && . .venv/bin/activate
-python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 14 tests, no network
-rm -rf dist && python3 -m build
-python3 -m twine check dist/*
-python3 -m twine upload dist/*
-deactivate
-```
+3. Click "Add" after each row. The list on the same page then shows three pending publishers.
+
+Then run the three PyPI jobs (the last three `gh workflow run` lines above). The first upload turns each pending
+publisher into the project's normal trusted publisher; no API token is made or stored.
+
+### 6. npm: `ains-brain-mastra`
+
+Published by the `mastra` job with the repository secret `NPM_TOKEN`, provenance, and the `beta` dist-tag. The job
+runs `npm ci`, `npm run typecheck`, `npm test` (15 tests, no network) and `npm pack --dry-run` first, on Node 24
+(`@mastra/core` needs 22.13 or later). Check: `npm view ains-brain-mastra dist-tags`.
 
 ### After each
 
