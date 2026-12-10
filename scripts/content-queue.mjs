@@ -31,7 +31,8 @@ export const BANNED = [
   /multilingual/i, /non-english/i, /any language/i, /every language/i, /japanese/i,
 ];
 
-/** Front matter: `key: value` lines between the first two `---` lines; a value in double quotes is a JSON string. */
+/** Front matter: `key: value` lines between the first two `---` lines; a value in double quotes is a JSON string, one
+ *  that starts with { or [ is JSON, and true / false are booleans (the daily records use these). */
 export function parseArticle(text, file = "") {
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
   if (!m) throw new Error(`${file}: no front matter`);
@@ -41,18 +42,19 @@ export function parseArticle(text, file = "") {
     const kv = /^([a-z_]+):\s*(.*)$/.exec(line);
     if (!kv) throw new Error(`${file}: front matter line not understood: ${line}`);
     const raw = kv[2].trim();
-    meta[kv[1]] = raw.startsWith('"') ? JSON.parse(raw) : raw;
+    meta[kv[1]] = /^["{[]/.test(raw) ? JSON.parse(raw) : raw === "true" ? true : raw === "false" ? false : raw;
   }
   const name = basename(file);
   const fm = FILE.exec(name);
   return { file, name, slug: fm ? fm[2] : "", meta, body: text.slice(m[0].length).replace(/^\n+/, "") };
 }
 
-/** The text with one front matter field set (added before the closing --- when absent). */
+/** The text with one front matter field set (added before the closing --- when absent). Objects and booleans are
+ *  written as JSON; anything else as a JSON string. */
 export function setField(text, key, value) {
   const m = /^---\n([\s\S]*?)\n---/.exec(text);
   if (!m) throw new Error("no front matter");
-  const line = `${key}: ${JSON.stringify(String(value))}`;
+  const line = `${key}: ${JSON.stringify(typeof value === "object" && value !== null || typeof value === "boolean" ? value : String(value))}`;
   const lines = m[1].split("\n");
   const i = lines.findIndex((l) => l.startsWith(`${key}:`));
   if (i >= 0) lines[i] = line; else lines.push(line);
@@ -72,7 +74,7 @@ export const dueArticles = (articles, today) =>
 export const nextDue = (articles, today) => dueArticles(articles, today)[0] ?? null;
 
 export const tagsOf = (a) => String(a.meta.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean);
-const stripCode = (s) => s.replace(/```[\s\S]*?```/g, " ");
+export const stripCode = (s) => s.replace(/```[\s\S]*?```/g, " ");
 export const words = (s) => s.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length;
 
 /** What is wrong with an article; empty when it may be published. */
@@ -110,7 +112,8 @@ export function devtoPayload(a) {
   };
 }
 
-async function devto(fetchFn, apiKey, path, init = {}) {
+/** One Dev.to API call; a failure says why, with the key masked. Used by the daily publisher too. */
+export async function devto(fetchFn, apiKey, path, init = {}) {
   const res = await fetchFn(`${DEVTO}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", "api-key": apiKey, ...(init.headers ?? {}) },

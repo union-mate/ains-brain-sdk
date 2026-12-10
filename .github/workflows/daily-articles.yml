@@ -1,0 +1,152 @@
+name: Daily articles
+
+# Every day at 00:00 UTC: write one English article and its seven translations from the facts in content/facts,
+# check every item, commit the day's files, post the items that pass to the channels whose secrets exist (each within
+# its weekly cap), then commit the posted URLs. The repo is the record (content/README.md).
+# Weekly (Sunday 23:30 UTC): the production language check, only when AINS_PROD_TEST_KEY exists.
+# Run by hand from the Actions tab: dry_run (the default there) shows what would be written and posted, and calls,
+# posts and changes nothing.
+# Commits: main requires status checks, which refuse a push made with the workflow's own token. Add the
+# CONTENT_PUSH_TOKEN secret (content/README.md). Without it the day's files cannot be committed, so nothing is posted
+# (the record of posts and caps lives in those files) and the job fails at the commit step so it is seen.
+
+on:
+  schedule:
+    - cron: "0 0 * * *"
+    - cron: "30 23 * * 0"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "What to run"
+        type: choice
+        options: [daily, language-check]
+        default: daily
+      dry_run:
+        description: "Dry run: show what would be written and posted; call, post and change nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-articles
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    if: github.event.schedule == '0 0 * * *' || (github.event_name == 'workflow_dispatch' && inputs.task == 'daily')
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.CONTENT_PUSH_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Test the pipeline (offline)
+        run: node --test "scripts/daily/*.test.mjs" scripts/content-queue.test.mjs
+      - name: Set the day
+        run: echo "TODAY=$(date -u +%F)" >> "$GITHUB_ENV"
+      - name: Write
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DAILY_WRITER_MODEL: ${{ vars.DAILY_WRITER_MODEL }}
+          DAILY_WRITER_THINKING_LEVEL: ${{ vars.DAILY_WRITER_THINKING_LEVEL }}
+        run: node scripts/daily/write.mjs
+      - name: Check
+        run: node scripts/daily/check.mjs "$TODAY"
+      - name: Commit the day's files
+        if: env.DRY_RUN != '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/daily
+          if git diff --cached --quiet; then echo "Nothing new to commit."; exit 0; fi
+          git commit -m "content: daily articles for $TODAY [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+            echo "::error::$GITHUB_REF_NAME refused the commit of today's articles. Nothing is posted until the record can be committed: add the CONTENT_PUSH_TOKEN secret (content/README.md)."
+            exit 1
+          fi
+      - name: Publish due items
+        id: publish
+        continue-on-error: true
+        env:
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          QIITA_TOKEN: ${{ secrets.QIITA_TOKEN }}
+          HATENA_ID: ${{ secrets.HATENA_ID }}
+          HATENA_BLOG_ID: ${{ secrets.HATENA_BLOG_ID }}
+          HATENA_API_KEY: ${{ secrets.HATENA_API_KEY }}
+          CNBLOGS_USER: ${{ secrets.CNBLOGS_USER }}
+          CNBLOGS_TOKEN: ${{ secrets.CNBLOGS_TOKEN }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          BSKY_HANDLE_JA: ${{ secrets.BSKY_HANDLE_JA }}
+          BSKY_APP_PASSWORD_JA: ${{ secrets.BSKY_APP_PASSWORD_JA }}
+          MASTODON_URL: ${{ secrets.MASTODON_URL }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          X_ACCESS_TOKEN_JA: ${{ secrets.X_ACCESS_TOKEN_JA }}
+          X_ACCESS_SECRET_JA: ${{ secrets.X_ACCESS_SECRET_JA }}
+          X_ACCESS_TOKEN_KO: ${{ secrets.X_ACCESS_TOKEN_KO }}
+          X_ACCESS_SECRET_KO: ${{ secrets.X_ACCESS_SECRET_KO }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
+          LINKEDIN_PERSON_ID: ${{ secrets.LINKEDIN_PERSON_ID }}
+          LINKEDIN_VERSION: ${{ vars.LINKEDIN_VERSION }}
+          HASHNODE_ENABLED: ${{ vars.HASHNODE_ENABLED }}
+          HASHNODE_PAT: ${{ secrets.HASHNODE_PAT }}
+          HASHNODE_PUBLICATION_ID: ${{ secrets.HASHNODE_PUBLICATION_ID }}
+        run: node scripts/daily/publish.mjs
+      - name: Weekly paste pack (Juejin, CSDN, Velog)
+        run: node scripts/daily/publish.mjs pastepack
+      - name: Commit the posted URLs
+        if: env.DRY_RUN != '1'
+        run: |
+          git add content/daily content/paste-pack
+          if git diff --cached --quiet; then echo "Nothing to record."; exit 0; fi
+          git commit -m "content: record today's posts for $TODAY [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+            echo "::error::The posts went out, but $GITHUB_REF_NAME refused the commit of their URLs. Rerun this job today: channels that can list their own posts are recorded, not posted again (content/README.md)."
+            exit 1
+          fi
+      - name: Report failed posts
+        if: steps.publish.outcome == 'failure'
+        run: |
+          echo "::error::Some channel posts failed; the step log says which and why. The others went out and are recorded."
+          exit 1
+
+  language-check:
+    if: github.event.schedule == '30 23 * * 0' || (github.event_name == 'workflow_dispatch' && inputs.task == 'language-check')
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.CONTENT_PUSH_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Production language check (only with its key)
+        if: env.DRY_RUN != '1'
+        env:
+          AINS_PROD_TEST_KEY: ${{ secrets.AINS_PROD_TEST_KEY }}
+        run: node scripts/daily/language-check.mjs
+      - name: Commit the language state
+        if: env.DRY_RUN != '1'
+        run: |
+          git add content/language_state.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "content: production language check [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME" || { echo "::error::$GITHUB_REF_NAME refused the language state commit: add CONTENT_PUSH_TOKEN (content/README.md)."; exit 1; }

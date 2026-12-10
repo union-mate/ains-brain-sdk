@@ -1,0 +1,1801 @@
+{
+  "about": "The daily writer's topic bank: one topic a day, the one used longest ago, and none again within 60 days (scripts/daily/write.mjs pickTopic). Each topic names its use case (content/facts/use_case_pages.json), its angle, the SDK calls the code sample shows, and the facts it may cite (file#id in content/facts). Correction angles only for use cases whose story passed on the real service (use_cases.evidence.json).",
+  "topics": [
+    {
+      "id": "support-agent-store-recall",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "ai-tutor-test-key",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "ai-companion-access",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "sales-call-notes-delete",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "game-npc-memory-errors",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-pending",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "support-agent-list",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "ai-companion-as-of",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "sales-call-notes-store-recall",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "game-npc-memory-test-key",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-access",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "support-agent-grants",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "ai-tutor-export",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "ai-companion-retries",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "sales-call-notes-list",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "game-npc-memory-update",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Mark a fact as no longer true",
+      "angle": "An update correction says a fact was true and no longer is; it stays in the fact's history.",
+      "calls": [
+        "correct",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#corrections",
+        "features#history"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-as-of",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "support-agent-replace",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#retain",
+        "features#history"
+      ]
+    },
+    {
+      "id": "ai-tutor-status",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "ai-companion-cost",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#tutor",
+        "derived#tutor"
+      ]
+    },
+    {
+      "id": "sales-call-notes-grants",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "game-npc-memory-export",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-retries",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "support-agent-pending",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "ai-tutor-history",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "sales-call-notes-replace",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#retain",
+        "features#history"
+      ]
+    },
+    {
+      "id": "game-npc-memory-status",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-cost",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#support_chat",
+        "derived#support_chat"
+      ]
+    },
+    {
+      "id": "support-agent-access",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "ai-tutor-delete",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "ai-companion-errors",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "sales-call-notes-pending",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "game-npc-memory-history",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-never-true",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Remove a fact that was never true",
+      "angle": "When the end user says a fact was never right, a never_true correction hides it from every answer from then on.",
+      "calls": [
+        "recall",
+        "correct"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#corrections",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "support-agent-as-of",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "ai-tutor-store-recall",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "ai-companion-test-key",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "sales-call-notes-access",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "game-npc-memory-delete",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-errors",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "support-agent-retries",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "ai-tutor-list",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "sales-call-notes-as-of",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "game-npc-memory-store-recall",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-test-key",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "support-agent-cost",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#support_chat",
+        "derived#support_chat"
+      ]
+    },
+    {
+      "id": "ai-tutor-grants",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "ai-companion-export",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "sales-call-notes-retries",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "game-npc-memory-list",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-update",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Mark a fact as no longer true",
+      "angle": "An update correction says a fact was true and no longer is; it stays in the fact's history.",
+      "calls": [
+        "correct",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#corrections",
+        "features#history"
+      ]
+    },
+    {
+      "id": "support-agent-never-true",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Remove a fact that was never true",
+      "angle": "When the end user says a fact was never right, a never_true correction hides it from every answer from then on.",
+      "calls": [
+        "recall",
+        "correct"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#corrections",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "ai-tutor-replace",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#retain",
+        "features#history"
+      ]
+    },
+    {
+      "id": "ai-companion-status",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "sales-call-notes-cost",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#support_chat",
+        "derived#support_chat"
+      ]
+    },
+    {
+      "id": "game-npc-memory-grants",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-export",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "support-agent-errors",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "ai-tutor-pending",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "ai-companion-history",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "sales-call-notes-never-true",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Remove a fact that was never true",
+      "angle": "When the end user says a fact was never right, a never_true correction hides it from every answer from then on.",
+      "calls": [
+        "recall",
+        "correct"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#corrections",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "game-npc-memory-replace",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#retain",
+        "features#history"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-status",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "support-agent-test-key",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "ai-tutor-access",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "ai-companion-delete",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "sales-call-notes-errors",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "game-npc-memory-pending",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-history",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "support-agent-update",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Mark a fact as no longer true",
+      "angle": "An update correction says a fact was true and no longer is; it stays in the fact's history.",
+      "calls": [
+        "correct",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#corrections",
+        "features#history"
+      ]
+    },
+    {
+      "id": "ai-tutor-as-of",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "ai-companion-store-recall",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "sales-call-notes-test-key",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Try it on the sandbox's demo person with a test key",
+      "angle": "A free test key reaches a sandbox with a demo person; recall with as_of to see the earlier truth before using a live key.",
+      "calls": [
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#test_keys",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "game-npc-memory-access",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "See every call made under a grant",
+      "angle": "List every call other users made under a user's grants, newest first.",
+      "calls": [
+        "listAccess",
+        "createGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-delete",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "support-agent-export",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "ai-tutor-retries",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "ai-companion-list",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "sales-call-notes-update",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Mark a fact as no longer true",
+      "angle": "An update correction says a fact was true and no longer is; it stays in the fact's history.",
+      "calls": [
+        "correct",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#corrections",
+        "features#history"
+      ]
+    },
+    {
+      "id": "game-npc-memory-as-of",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Ask what was true at a past date",
+      "angle": "Recall with as_of to answer as things stood on a past date, next to what is true now.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#as_of",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-store-recall",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Store what a user said and recall it for a question",
+      "angle": "Store each thing the end user says with when it was said, then recall the facts that answer a plain question, with the sentence each came from.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#retain",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "support-agent-status",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "ai-tutor-cost",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#tutor",
+        "derived#tutor"
+      ]
+    },
+    {
+      "id": "ai-companion-grants",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "sales-call-notes-export",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Export everything stored for one end user",
+      "angle": "One call returns everything stored for an end user as JSON, and it is never refused for an empty balance.",
+      "calls": [
+        "exportUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#export",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "game-npc-memory-retries",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Retry a write without storing it twice",
+      "angle": "The client sends an Idempotency-Key and reuses it on every retry, so a write is stored and charged once.",
+      "calls": [
+        "retain"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#idempotency",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-list",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "List every current fact of one end user",
+      "angle": "Page through an end user's current facts with iterFacts, read as of one moment so nothing is skipped or repeated.",
+      "calls": [
+        "iterFacts",
+        "listFacts"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#as_of",
+        "features#retain"
+      ]
+    },
+    {
+      "id": "support-agent-history",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "ai-companion-replace",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#retain",
+        "features#history"
+      ]
+    },
+    {
+      "id": "sales-call-notes-status",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Check the service before you call it",
+      "angle": "Ask whether the service can serve memory now (ok or degraded) and keep the agent working when it cannot.",
+      "calls": [
+        "status",
+        "health"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#recall",
+        "features#pending"
+      ]
+    },
+    {
+      "id": "game-npc-memory-cost",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Estimate the monthly cost per active end user",
+      "angle": "Work out what memory costs a month for one active end user from the price table: units are one per 4 bytes, rounded up.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "prices#retain",
+        "prices#recall",
+        "features#prepaid",
+        "cost#tutor",
+        "derived#tutor"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-grants",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Let one end user share memory with another",
+      "angle": "An end user grants another end user read or read_write access, optionally until a date, and can revoke it.",
+      "calls": [
+        "createGrant",
+        "recall",
+        "revokeGrant"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#sharing"
+      ]
+    },
+    {
+      "id": "support-agent-delete",
+      "use_case": "support-agent",
+      "label": "Customer support agent",
+      "angle_title": "Delete one end user and keep the receipt",
+      "angle": "One call deletes every fact, history, grant and access record of an end user and returns a receipt; it is free.",
+      "calls": [
+        "deleteUser"
+      ],
+      "facts": [
+        "launch#",
+        "pages#support-agent",
+        "use_cases#support",
+        "evidence#support",
+        "features#delete",
+        "features#isolation"
+      ]
+    },
+    {
+      "id": "ai-tutor-errors",
+      "use_case": "ai-tutor",
+      "label": "AI tutor",
+      "angle_title": "Handle the API's typed errors",
+      "angle": "Catch the client's typed errors (an empty balance, a rate limit, a conflict) and decide what the agent does next.",
+      "calls": [
+        "retain",
+        "recall"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-tutor",
+        "features#idempotency",
+        "features#prepaid"
+      ]
+    },
+    {
+      "id": "ai-companion-pending",
+      "use_case": "ai-companion",
+      "label": "AI companion or journaling app",
+      "angle_title": "Handle a write whose outcome is not known yet",
+      "angle": "A write can answer 202 with a request id; wait for its status before sending it again.",
+      "calls": [
+        "retain",
+        "waitForRequest",
+        "getRequest"
+      ],
+      "facts": [
+        "launch#",
+        "pages#ai-companion",
+        "features#pending",
+        "features#idempotency"
+      ]
+    },
+    {
+      "id": "sales-call-notes-history",
+      "use_case": "sales-call-notes",
+      "label": "Sales-call notes",
+      "angle_title": "Show where a fact came from and how it changed",
+      "angle": "Read one fact's change records, oldest first, to show the end user where an answer came from.",
+      "calls": [
+        "listFacts",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#sales-call-notes",
+        "use_cases#sales",
+        "evidence#sales",
+        "features#history",
+        "features#as_of"
+      ]
+    },
+    {
+      "id": "game-npc-memory-never-true",
+      "use_case": "game-npc-memory",
+      "label": "Game NPC memory",
+      "angle_title": "Remove a fact that was never true",
+      "angle": "When the end user says a fact was never right, a never_true correction hides it from every answer from then on.",
+      "calls": [
+        "recall",
+        "correct"
+      ],
+      "facts": [
+        "launch#",
+        "pages#game-npc-memory",
+        "use_cases#game",
+        "evidence#game",
+        "features#corrections",
+        "features#recall"
+      ]
+    },
+    {
+      "id": "clinic-booking-assistant-replace",
+      "use_case": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "angle_title": "Let a newer fact replace the older one",
+      "angle": "When the user says something new about the same thing, the newer fact replaces the older one and the older one stays in history.",
+      "calls": [
+        "retain",
+        "history"
+      ],
+      "facts": [
+        "launch#",
+        "pages#clinic-booking-assistant",
+        "use_cases#clinic",
+        "evidence#clinic",
+        "features#retain",
+        "features#history"
+      ]
+    }
+  ]
+}

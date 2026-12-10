@@ -29,6 +29,7 @@ jobs:
           node-version: "22"
       - run: node --test scripts/content-queue.test.mjs
       - run: node scripts/content-queue.mjs check
+      - run: node --test "scripts/daily/*.test.mjs"
 
   python:
     runs-on: ubuntu-latest

@@ -1,0 +1,9 @@
+{
+  "about": "What AINS Brain costs a month per active end user, for three uses (conversion panel 2026-12-10). The counts and sizes are the use, set here; every price comes from config/prices.json, computed in scripts/truth.mjs. Retain and recall units: one per 4 bytes, rounded up, at least 1.",
+  "guidance": "Store what the user says; skip your bot's replies and small talk.",
+  "uses": [
+    { "id": "support_chat", "name": "Support chat", "what": "stores only what the customer says", "retains": 20, "retain_bytes": 120, "recalls": 40, "recall_bytes": 60 },
+    { "id": "tutor", "name": "Tutor or coach app", "what": "stores what the learner says", "retains": 60, "retain_bytes": 150, "recalls": 120, "recall_bytes": 60 },
+    { "id": "coding_agent", "name": "Coding agent through MCP", "what": "stores notes", "retains": 30, "retain_bytes": 300, "recalls": 100, "recall_bytes": 60 }
+  ]
+}

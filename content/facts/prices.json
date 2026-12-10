@@ -1,0 +1,26 @@
+{
+  "version": "2026-12-09",
+  "ops": {
+    "retain": {
+      "usd_per_million_units": "250.00"
+    },
+    "recall": {
+      "usd_per_million_units": "50.00"
+    },
+    "correct": {
+      "usd_per_call": "0.0001"
+    },
+    "list": {
+      "usd_per_call": "0.0001"
+    },
+    "history": {
+      "usd_per_call": "0.0001"
+    },
+    "export": {
+      "usd_per_call": "0"
+    },
+    "delete": {
+      "usd_per_call": "0"
+    }
+  }
+}

@@ -1,0 +1,161 @@
+// The writer: the writing service's REST API (one call = one generateContent request), a running cost meter with a
+// hard daily cap, and a fake writer for offline tests (no network, no key). The writer's id comes from the
+// environment and is never written into an article or a record.
+import { DEFAULT_PRICE_IN_PER_M, DEFAULT_PRICE_OUT_PER_M, DAILY_CAP_USD, DEFAULT_WRITER_MODEL, pageUrl, SITE } from "./config.mjs";
+import { redact } from "./channels/http.mjs";
+
+export class CostCapError extends Error {}
+
+/** Spending so far today and the cap. reserve() before a call refuses one whose worst case (input estimated high,
+ *  output at its token cap) could pass the cap; add() after a call counts what it reported, thinking tokens as output.
+ *  A call that cost more than its worst case stops every later call: the estimate can no longer be trusted. */
+export class CostMeter {
+  constructor({ capUsd = DAILY_CAP_USD, inPerM = DEFAULT_PRICE_IN_PER_M, outPerM = DEFAULT_PRICE_OUT_PER_M, spentUsd = 0 } = {}) {
+    Object.assign(this, { capUsd, inPerM, outPerM, spentUsd, calls: 0, tokensIn: 0, tokensOut: 0, stopped: null });
+  }
+  /** Prior spending of the same day (from its cost.json). */
+  seed(prior = {}) {
+    this.spentUsd += Number(prior.spent_usd ?? 0); this.calls += Number(prior.calls ?? 0);
+    this.tokensIn += Number(prior.tokens_in ?? 0); this.tokensOut += Number(prior.tokens_out ?? 0);
+    if (prior.stopped) this.stopped = prior.stopped;
+    return this;
+  }
+  /** Input tokens estimated high: half the UTF-8 bytes (English runs near a quarter; CJK near a third). */
+  estimateIn = (text) => Math.ceil(Buffer.byteLength(String(text), "utf8") / 2);
+  worstCase(input, maxOut) { return (this.estimateIn(input) * this.inPerM + maxOut * this.outPerM) / 1e6; }
+  reserve(input, maxOut) {
+    if (this.stopped) throw new CostCapError(`cost cap: ${this.stopped}`);
+    const worst = this.worstCase(input, maxOut);
+    if (this.spentUsd + worst > this.capUsd)
+      throw new CostCapError(`cost cap: US$${this.spentUsd.toFixed(4)} spent today; the next call could cost up to US$${worst.toFixed(4)}, past the US$${this.capUsd.toFixed(2)} cap`);
+    return worst;
+  }
+  add(usage = {}, worst = 0) {
+    const tin = Number(usage.promptTokenCount ?? 0), tout = Number(usage.candidatesTokenCount ?? 0) + Number(usage.thoughtsTokenCount ?? 0);
+    let cost = (tin * this.inPerM + tout * this.outPerM) / 1e6;
+    if (!tin && !tout) cost = worst; // no usage reported: count the worst case
+    this.spentUsd += cost; this.calls++; this.tokensIn += tin; this.tokensOut += tout;
+    if (worst && cost > worst + 1e-9) this.stopped = `a call cost US$${cost.toFixed(4)}, more than its estimate of US$${worst.toFixed(4)}; no more calls today`;
+    return cost;
+  }
+  toJSON() {
+    return { spent_usd: Number(this.spentUsd.toFixed(6)), cap_usd: this.capUsd, calls: this.calls, tokens_in: this.tokensIn, tokens_out: this.tokensOut,
+      price_in_per_m: this.inPerM, price_out_per_m: this.outPerM, stopped: this.stopped };
+  }
+}
+
+/** The writing service: POST .../models/<id>:generateContent, key in the x-goog-api-key header (never the URL). */
+export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = globalThis.fetch, thinkingLevel, temperature = 0.4 }) {
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  return {
+    async generate({ system, user, maxOutputTokens, json = false }) {
+      const generationConfig = { maxOutputTokens, temperature, ...(json ? { responseMimeType: "application/json" } : {}), ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}) };
+      let res, text;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: user }] }], generationConfig }),
+        });
+        text = await res.text();
+      } catch (e) { throw new Error(`writing service unreachable: ${redact(String(e?.message ?? e), [apiKey])}`); }
+      if (!res.ok) throw new Error(`writing service answered ${res.status}: ${redact(text.slice(0, 300), [apiKey])}`);
+      let body;
+      try { body = JSON.parse(text); } catch { throw new Error("writing service answered with a body that is not JSON"); }
+      const c = body.candidates?.[0];
+      const usage = body.usageMetadata ?? {};
+      if (!c) throw Object.assign(new Error(`writing service gave no text (${body.promptFeedback?.blockReason ?? "no candidate"})`), { usage });
+      if (c.finishReason && c.finishReason !== "STOP") throw Object.assign(new Error(`writing service stopped early: ${c.finishReason}`), { usage });
+      return { text: (c.content?.parts ?? []).map((p) => p.text ?? "").join(""), usage, finishReason: c.finishReason };
+    },
+  };
+}
+
+// ---------------------------------------------------------------- the fake writer (tests and offline runs)
+
+const SENTENCES = [
+  "Your agent reads the current fact before it acts on a detail.",
+  "Each fact keeps the sentence it came from and when it was said.",
+  "A newer fact about the same thing replaces the older one.",
+  "The older fact stays in history instead of vanishing.",
+  "Recall returns facts, not a written answer, so your code stays in charge.",
+  "Ask for a past date with as_of and you get what was true then.",
+  "Store what the user says, and skip small talk.",
+  "Keep your own user ids, never an email address.",
+  "A write that cannot be confirmed in time answers with a request id.",
+  "Read its status before you send the write again.",
+  "Delete and export of one end user are one call each.",
+  "The service is in public beta, and several calls are in preview.",
+];
+const VOCAB = ("agent fact recall store history past date current older newer sentence user detail change move address plan class " +
+  "contact booking rent course journal order receipt delete export grant share read write retry status pending answer query code " +
+  "client call field value time record source quote keep skip replace correct update never true wrong right today earlier later " +
+  "support tutor clinic lease sales game player customer patient student account team note context action reply ship slot topic " +
+  "evening morning street road class mage ranger chapter step page start finish check trust clear plain short simple small").split(" ");
+function seeded(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; }
+
+function storyOf(bundle, topic) {
+  const page = bundle.resolve(`pages#${topic.use_case}`);
+  return page.case ? bundle.resolve(`use_cases#${page.case}`) : page.story;
+}
+
+function fakeSource({ topic, bundle, date }) {
+  const s = storyOf(bundle, topic);
+  const slug = topic.id;
+  const para = (n, off) => Array.from({ length: n }, (_, i) => SENTENCES[(i + off) % SENTENCES.length]).join(" ");
+  const code = [
+    'import { AinsBrain, isPending } from "ains-brain";',
+    "",
+    "const brain = new AinsBrain({ apiKey: process.env.AINS_BRAIN_API_KEY! });",
+    'const user_id = "user-1";',
+    "",
+    `const first = await brain.retain({ user_id, text: ${JSON.stringify(s.before.text)}, occurred_at: ${JSON.stringify(s.before.occurred_at)} });`,
+    "if (isPending(first)) await brain.waitForRequest(first);",
+    `const second = await brain.retain({ user_id, text: ${JSON.stringify(s.change.text)}, occurred_at: ${JSON.stringify(s.change.occurred_at)} });`,
+    "if (isPending(second)) await brain.waitForRequest(second);",
+    "",
+    `const now = await brain.recall({ user_id, query: ${JSON.stringify(s.query)} });`,
+    "console.log(now.facts[0].fact, now.facts[0].source_text);",
+    `const then = await brain.recall({ user_id, query: ${JSON.stringify(s.query)}, as_of: ${JSON.stringify(s.as_of)} });`,
+    "console.log(then.facts[0].fact);",
+  ].join("\n");
+  const body = [
+    `A user says: "${s.before.text}" Later the same user says: "${s.change.text}" ${para(10, 0)}`,
+    `## Why the agent gets it wrong\n\n${para(14, 2)}`,
+    `## Dated facts\n\n${para(14, 5)}`,
+    `## The code\n\n\`\`\`ts\n${code}\n\`\`\`\n\n${para(6, 7)}`,
+    `## Try it\n\n${para(12, 9)} ${SITE}/?ref=blog-${slug}`,
+  ].join("\n\n");
+  return { title: `Memory for ${topic.label}: ${topic.angle_title}`, description: `How to ${topic.angle_title.toLowerCase()} with dated facts.`, slug, body_markdown: body };
+}
+
+/** A writer that needs no network: it builds a passing article from the bundle, "translates" by copying, scores
+ *  back-translations with backScore, and writes varied social posts (or socialText()). Records each call. */
+export function fakeWriter({ usage = { promptTokenCount: 2000, candidatesTokenCount: 800 }, backScore = 0.95, socialText } = {}) {
+  const calls = [];
+  return {
+    calls,
+    async generate(req) {
+      calls.push(req.task);
+      const { task, input } = req;
+      let out;
+      if (task === "source" || task === "repair_source") out = JSON.stringify(fakeSource(input));
+      else if (task === "translate" || task === "repair_translate") out = JSON.stringify({ title: `[${input.lang}] ${input.source.title}`, description: input.source.description, body_markdown: input.source.body });
+      else if (task === "back") out = input.text;
+      else if (task === "score") out = JSON.stringify({ score: backScore, same_meaning: backScore >= 0.8, differences: [] });
+      else if (task === "social") {
+        const posts = {};
+        for (const ch of input.channels) {
+          if (socialText) { posts[ch] = socialText(ch, input.lang); continue; }
+          const rnd = seeded(`${ch}|${input.lang}|${input.date}|${input.slug}`);
+          const pick = Array.from({ length: 14 }, () => VOCAB[Math.floor(rnd() * VOCAB.length)]);
+          posts[ch] = `${pick[0][0].toUpperCase()}${pick.join(" ").slice(1)}.`;
+        }
+        out = JSON.stringify({ posts });
+      } else throw new Error(`fake writer: unknown task ${task}`);
+      return { text: out, usage: { ...usage } };
+    },
+  };
+}
+export { pageUrl };

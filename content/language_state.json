@@ -1,0 +1,13 @@
+{
+  "about": "The language gate: an item in a language whose state is not passed is never published. passed needs a production write and recall in that language (scripts/daily/language-check.mjs, weekly, with AINS_PROD_TEST_KEY). English starts passed: the use-case stories ran on the real service in English (content/facts/use_cases.evidence.json); the weekly check re-tests it too.",
+  "languages": {
+    "en": { "state": "passed", "checked_at": null, "why": "the use-case stories ran on the real service in English" },
+    "ja": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "zh-Hans": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "ko": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "es": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "pt-BR": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "de": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
+    "fr": { "state": "pending", "checked_at": null, "why": "not checked in production yet" }
+  }
+}
