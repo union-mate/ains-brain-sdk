@@ -21,7 +21,7 @@ Nothing here has been published, pushed or submitted. Built, tested and dry-run 
 
 ```bash
 cd integrations/vercel-ai
-npm ci && npm run typecheck && npm test      # 10 tests, no network
+npm ci && npm run typecheck && npm test      # 14 tests, no network
 npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
 npm login                                    # the npm account that owns ains-brain
 npm publish --access public --tag beta
@@ -36,9 +36,10 @@ with `v` would also start its `ains-brain` job.
 
 ```bash
 cd integrations/crewai
+python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install --upgrade build twine
-python3 -m pip install . && python3 -m unittest discover -s tests   # 10 tests, no network
-rm -rf dist && python3 -m build                                     # sdist + wheel
+python3 -m pip install . && python3 -m unittest discover -s tests   # 16 tests, no network
+rm -rf dist build src/*.egg-info && python3 -m build                # sdist + wheel
 python3 -m twine check dist/*
 python3 -m twine upload dist/*     # user: __token__ ; password: a PyPI API token (type it at the prompt)
 pip install --pre crewai-ains-brain==0.1.0b1                        # check from a fresh venv
@@ -66,12 +67,12 @@ description: Long-term memory per end user, with each fact's history and recall 
 It keeps facts with their history: a newer fact replaces an older one, the older one stays on record, and
 you can ask what was true on a date. Export and delete of one end user are free.
 
-Status: public beta. Clients are in beta.
+Status: public beta; storing, recall, `as_of`, corrections and history are in preview.
 
 ## Setup
 
 ```bash
-npm install ains-brain ains-brain-ai-sdk
+npm install ains-brain ains-brain-ai-sdk ai zod
 ```
 
 Get a test key (`ainsb_test_…`, free, no card) in the
@@ -142,10 +143,10 @@ Branch `feat/add-tool-ains-brain`; title `feat(tools-registry): add AINS Brain`.
   tags: ['memory'],
   apiKeyEnvName: 'AINS_BRAIN_API_KEY',
   installCommand: {
-    pnpm: 'pnpm add ains-brain ains-brain-ai-sdk',
-    npm: 'npm install ains-brain ains-brain-ai-sdk',
-    yarn: 'yarn add ains-brain ains-brain-ai-sdk',
-    bun: 'bun add ains-brain ains-brain-ai-sdk',
+    pnpm: 'pnpm add ains-brain ains-brain-ai-sdk ai zod',
+    npm: 'npm install ains-brain ains-brain-ai-sdk ai zod',
+    yarn: 'yarn add ains-brain ains-brain-ai-sdk ai zod',
+    bun: 'bun add ains-brain ains-brain-ai-sdk ai zod',
   },
   codeExample: `import { AinsBrain } from 'ains-brain';
 import { createAinsBrainTools } from 'ains-brain-ai-sdk';
