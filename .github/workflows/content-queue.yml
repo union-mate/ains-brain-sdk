@@ -1,0 +1,62 @@
+name: Weekly article (Dev.to)
+
+# Every Tuesday 00:00 UTC: publish the oldest article in content/queue/ whose publish_on has passed and that has no
+# published_url, then commit its Dev.to URL back into the file. One article per run; never the same one twice
+# (scripts/content-queue.mjs). Uses the DEVTO_API_KEY secret the release workflow already uses.
+# Run by hand from the Actions tab: dry_run (the default there) shows what would be posted and changes nothing.
+# main requires status checks, which refuse a direct push made with the workflow's own token. To let the run commit
+# the URL, add a CONTENT_PUSH_TOKEN secret (content/README.md). Without it the article is still published once and the
+# queue still moves on (the next run finds it on Dev.to); only the URL is not written into the file, and this job fails
+# at that step so it is seen.
+
+on:
+  schedule:
+    - cron: "0 0 * * 2"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: show the article that would be published; post nothing, change nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: content-queue
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.CONTENT_PUSH_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Test the queue (offline)
+        run: node --test scripts/content-queue.test.mjs
+      - name: Publish the next due article
+        env:
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+        run: node scripts/content-queue.mjs publish
+      - name: Record the published URL in the article
+        if: env.DRY_RUN != '1'
+        run: |
+          if git diff --quiet -- content/queue; then
+            echo "Nothing to record."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content/queue
+          git commit -m "content: record the published Dev.to URL [skip ci]"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          if ! git push origin "HEAD:$GITHUB_REF_NAME"; then
+            echo "::error::The article is published, but $GITHUB_REF_NAME refused the commit of its URL. Add the CONTENT_PUSH_TOKEN secret (content/README.md). The next run records it again and moves on; nothing is posted twice."
+            exit 1
+          fi

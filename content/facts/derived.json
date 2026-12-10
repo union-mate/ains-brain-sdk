@@ -1,0 +1,64 @@
+{
+  "about": "Computed from prices.json and cost_examples.json by scripts/daily/refresh-facts.mjs; never typed.",
+  "uses": [
+    {
+      "id": "support_chat",
+      "name": "Support chat",
+      "retain_units_each": 30,
+      "recall_units_each": 15,
+      "retain_usd_per_month": 0.15,
+      "recall_usd_per_month": 0.03,
+      "usd_per_month": 0.18,
+      "usd_per_month_rounded": "0.18",
+      "usd_per_1000_users_per_month": "180.00"
+    },
+    {
+      "id": "tutor",
+      "name": "Tutor or coach app",
+      "retain_units_each": 38,
+      "recall_units_each": 15,
+      "retain_usd_per_month": 0.57,
+      "recall_usd_per_month": 0.09,
+      "usd_per_month": 0.66,
+      "usd_per_month_rounded": "0.66",
+      "usd_per_1000_users_per_month": "660.00"
+    },
+    {
+      "id": "coding_agent",
+      "name": "Coding agent through MCP",
+      "retain_units_each": 75,
+      "recall_units_each": 15,
+      "retain_usd_per_month": 0.5625,
+      "recall_usd_per_month": 0.075,
+      "usd_per_month": 0.6375,
+      "usd_per_month_rounded": "0.64",
+      "usd_per_1000_users_per_month": "637.50"
+    }
+  ],
+  "single_calls": [
+    {
+      "op": "retain",
+      "bytes": 100,
+      "units": 25,
+      "usd": 0.00625
+    },
+    {
+      "op": "retain",
+      "bytes": 400,
+      "units": 100,
+      "usd": 0.025
+    },
+    {
+      "op": "recall",
+      "bytes": 60,
+      "units": 15,
+      "usd": 0.00075
+    },
+    {
+      "op": "recall",
+      "bytes": 200,
+      "units": 50,
+      "usd": 0.0025
+    }
+  ]
+}

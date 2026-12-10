@@ -1,0 +1,37 @@
+{
+  "about": "Where each file in content/facts came from, and its sha256. Refresh: node scripts/daily/refresh-facts.mjs <console-dir>.",
+  "files": {
+    "features.json": {
+      "from": "console:site/truth/features.json",
+      "sha256": "63bf58154bdf7adca75c190230621460d927bbae596ea897952afbe43830daf1"
+    },
+    "use_cases.json": {
+      "from": "console:site/truth/use_cases.json",
+      "sha256": "eac35fb2722c8c2525f20fe323dc56098f6c1a60ba789a8dc0e1382a4cae64ff"
+    },
+    "use_cases.evidence.json": {
+      "from": "console:site/truth/use_cases.evidence.json",
+      "sha256": "97545b92802c938bb6746b69e3bf693e2bd33a5d21355665e1813b1e0b2571d9"
+    },
+    "use_case_pages.json": {
+      "from": "console:site/truth/use_case_pages.json",
+      "sha256": "7eb85b3ed54a7ce5a6c33b6c9d844e6980ef17d772a220fb7577d811c8a3ef78"
+    },
+    "cost_examples.json": {
+      "from": "console:site/truth/cost_examples.json",
+      "sha256": "48af2af02e0ee9127e83018b155cbc840b5eae070b0642c8acecf7b72a72e19e"
+    },
+    "prices.json": {
+      "from": "console:config/prices.json (prices only; internal notes left out)",
+      "sha256": "fb54d058b5fe43c3bb4f44bea5f05d06f4d4994ee859a58da5949780f3b195e9"
+    },
+    "openapi.v1.json": {
+      "from": "this repository: openapi/v1.json",
+      "sha256": "dc284347c38d1b471032f305be70b3acb8ccb91708e413d8f4bd88fc91c1df11"
+    },
+    "derived.json": {
+      "from": "computed",
+      "sha256": "17488390c9dff4fdc2733893f878cc0c9ddc5ecd8cc68a9c0c47ef07fe34cb1e"
+    }
+  }
+}

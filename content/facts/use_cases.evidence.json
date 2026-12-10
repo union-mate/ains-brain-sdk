@@ -1,0 +1,349 @@
+{
+ "about": "The real answers of each worked example, run once against the staging API by scripts/use-cases-run.mjs (the page's own calls, a fresh end user per story, deleted after). pass and why are scripts/use-cases.mjs judge; only passed stories are shown.",
+ "where": "staging, which runs production's release",
+ "runs": [
+  {
+   "id": "support",
+   "ran_at": "2026-12-10T06:19:58Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "a48f9863-1fea-4eb3-ac72-c96a27f3ac83",
+       "fact": "The user wants their orders shipped to 12 Elm Street, Leeds."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "c4433632-4f23-451d-b212-c98d7b38062b",
+       "fact": "The user moved and requested orders be shipped to 4 Harbour Road, Bristol from now on."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "a48f9863-1fea-4eb3-ac72-c96a27f3ac83",
+       "fact": "The user wants their orders shipped to 12 Elm Street, Leeds."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "c4433632-4f23-451d-b212-c98d7b38062b",
+     "fact": "The user moved and requested orders be shipped to 4 Harbour Road, Bristol from now on."
+    }
+   ],
+   "then": [
+    {
+     "id": "a48f9863-1fea-4eb3-ac72-c96a27f3ac83",
+     "fact": "The user wants their orders shipped to 12 Elm Street, Leeds."
+    }
+   ],
+   "corrected": "c4433632-4f23-451d-b212-c98d7b38062b",
+   "after": [],
+   "deleted": true,
+   "pass": true,
+   "why": ""
+  },
+  {
+   "id": "tutor",
+   "ran_at": "2026-12-10T06:20:16Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "77e528bb-e90e-45c1-8d35-4eb786500dc0",
+       "fact": "The user is on chapter 3 of the algebra course."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "e85bdb6d-9a93-4e46-9d66-786b72f0f67b",
+       "fact": "The user finished chapter 6 of the algebra course."
+      },
+      {
+       "id": "5ee2faa7-5ab5-46ba-ac3e-1fec38ee2c20",
+       "fact": "The user is currently on chapter 7 of the algebra course."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "77e528bb-e90e-45c1-8d35-4eb786500dc0",
+       "fact": "The user is on chapter 3 of the algebra course."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "e85bdb6d-9a93-4e46-9d66-786b72f0f67b",
+     "fact": "The user finished chapter 6 of the algebra course."
+    },
+    {
+     "id": "5ee2faa7-5ab5-46ba-ac3e-1fec38ee2c20",
+     "fact": "The user is currently on chapter 7 of the algebra course."
+    }
+   ],
+   "then": [
+    {
+     "id": "77e528bb-e90e-45c1-8d35-4eb786500dc0",
+     "fact": "The user is on chapter 3 of the algebra course."
+    }
+   ],
+   "corrected": "e85bdb6d-9a93-4e46-9d66-786b72f0f67b",
+   "after": [
+    {
+     "id": "5ee2faa7-5ab5-46ba-ac3e-1fec38ee2c20",
+     "fact": "The user is currently on chapter 7 of the algebra course."
+    }
+   ],
+   "deleted": true,
+   "pass": false,
+   "why": "after the correction: \"chapter 7\" still recalled"
+  },
+  {
+   "id": "clinic",
+   "ran_at": "2026-12-10T06:20:34Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "9019ebe8-2b9d-4c07-9b17-9fe37776119e",
+       "fact": "The user's regular appointment is on Tuesdays at 9am."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "5ac90f6d-6086-48cc-8142-f5d6ec6759ad",
+       "fact": "The user's regular appointment moved to Thursdays at 2pm."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "9019ebe8-2b9d-4c07-9b17-9fe37776119e",
+       "fact": "The user's regular appointment is on Tuesdays at 9am."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "5ac90f6d-6086-48cc-8142-f5d6ec6759ad",
+     "fact": "The user's regular appointment moved to Thursdays at 2pm."
+    }
+   ],
+   "then": [
+    {
+     "id": "9019ebe8-2b9d-4c07-9b17-9fe37776119e",
+     "fact": "The user's regular appointment is on Tuesdays at 9am."
+    }
+   ],
+   "corrected": "5ac90f6d-6086-48cc-8142-f5d6ec6759ad",
+   "after": [],
+   "deleted": true,
+   "pass": true,
+   "why": ""
+  },
+  {
+   "id": "lease",
+   "ran_at": "2026-12-10T06:20:52Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "068be6b0-1a1a-4a24-ad7f-13ffed07bce7",
+       "fact": "The user's rent is $1,800 a month."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "11e5c3c7-1f6b-4063-b09a-610394f88961",
+       "fact": "The user's rent went up to 1,950 dollars a month."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "068be6b0-1a1a-4a24-ad7f-13ffed07bce7",
+       "fact": "The user's rent is $1,800 a month."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "11e5c3c7-1f6b-4063-b09a-610394f88961",
+     "fact": "The user's rent went up to 1,950 dollars a month."
+    }
+   ],
+   "then": [
+    {
+     "id": "068be6b0-1a1a-4a24-ad7f-13ffed07bce7",
+     "fact": "The user's rent is $1,800 a month."
+    }
+   ],
+   "corrected": "11e5c3c7-1f6b-4063-b09a-610394f88961",
+   "after": [],
+   "deleted": true,
+   "pass": true,
+   "why": ""
+  },
+  {
+   "id": "sales",
+   "ran_at": "2026-12-10T06:21:11Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "840a6d27-4e05-40ee-9cac-c01c6bf96f6d",
+       "fact": "Our main contact is Dana Lee, head of IT."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "dbab98df-45ff-4e50-9595-018ceeebdbe7",
+       "fact": "Our main contact is now Sam Ortiz, head of IT."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "840a6d27-4e05-40ee-9cac-c01c6bf96f6d",
+       "fact": "Our main contact is Dana Lee, head of IT."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "dbab98df-45ff-4e50-9595-018ceeebdbe7",
+     "fact": "Our main contact is now Sam Ortiz, head of IT."
+    }
+   ],
+   "then": [
+    {
+     "id": "840a6d27-4e05-40ee-9cac-c01c6bf96f6d",
+     "fact": "Our main contact is Dana Lee, head of IT."
+    }
+   ],
+   "corrected": "dbab98df-45ff-4e50-9595-018ceeebdbe7",
+   "after": [],
+   "deleted": true,
+   "pass": true,
+   "why": ""
+  },
+  {
+   "id": "game",
+   "ran_at": "2026-12-10T06:21:30Z",
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "stored": {
+    "before": {
+     "facts": [
+      {
+       "id": "b86e0fbf-e1ea-4abc-980a-ae96a976e7f4",
+       "fact": "The user's character class is ranger."
+      }
+     ],
+     "superseded": []
+    },
+    "change": {
+     "facts": [
+      {
+       "id": "8f9f979e-c4da-43cb-b2b3-ff7c2d7f2576",
+       "fact": "The user switched their character's class to mage."
+      }
+     ],
+     "superseded": [
+      {
+       "id": "b86e0fbf-e1ea-4abc-980a-ae96a976e7f4",
+       "fact": "The user's character class is ranger."
+      }
+     ]
+    }
+   },
+   "now": [
+    {
+     "id": "8f9f979e-c4da-43cb-b2b3-ff7c2d7f2576",
+     "fact": "The user switched their character's class to mage."
+    }
+   ],
+   "then": [
+    {
+     "id": "b86e0fbf-e1ea-4abc-980a-ae96a976e7f4",
+     "fact": "The user's character class is ranger."
+    }
+   ],
+   "corrected": "8f9f979e-c4da-43cb-b2b3-ff7c2d7f2576",
+   "after": [],
+   "deleted": true,
+   "pass": true,
+   "why": ""
+  }
+ ]
+}

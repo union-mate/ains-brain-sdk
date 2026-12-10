@@ -1,0 +1,65 @@
+{
+  "about": "Search-landing pages, one per use case (docs/use-cases/<slug>.mdx; the page's own title is in its front matter and must equal title here). Each page tells one story: a worked example that ran on the real service (case: an id in use_cases.json; its answers are shown only if it passed there), or its own story (story: same shape, not run yet, so no answers are shown). English only, every date in the past, earlier fact < as_of < change. cost_use: the nearest use in cost_examples.json; its monthly cost is computed from the price table by scripts/truth.mjs, never typed. The tutor case in use_cases.json failed its correction step on the real service (two facts from one sentence), so the tutor page tells its own one-fact story.",
+  "pages": [
+    {
+      "slug": "support-agent",
+      "label": "Customer support agent",
+      "title": "Memory for a customer support agent",
+      "failure": "The customer moved. Your support agent still ships to the old address.",
+      "case": "support",
+      "cost_use": "support_chat"
+    },
+    {
+      "slug": "ai-tutor",
+      "label": "AI tutor",
+      "title": "AI tutor that remembers student progress",
+      "failure": "The student moved on to decimals. Your tutor still sets fraction exercises.",
+      "story": {
+        "query": "Which maths topic am I on?",
+        "before": { "text": "My current maths topic is fractions.", "occurred_at": "2026-02-10T16:00:00Z" },
+        "change": { "text": "My current maths topic is now decimals.", "occurred_at": "2026-10-20T16:00:00Z" },
+        "as_of": "2026-04-01T00:00:00Z",
+        "note": "That was my sister's progress, not mine."
+      },
+      "cost_use": "tutor"
+    },
+    {
+      "slug": "ai-companion",
+      "label": "AI companion or journaling app",
+      "title": "Memory for an AI companion or journaling app",
+      "failure": "The user moved journaling to the evening. Your app still nudges them every morning.",
+      "story": {
+        "query": "When do I write in my journal?",
+        "before": { "text": "I write in my journal every morning before work.", "occurred_at": "2026-01-12T07:30:00Z" },
+        "change": { "text": "I now write in my journal in the evening, before bed.", "occurred_at": "2026-09-08T21:00:00Z" },
+        "as_of": "2026-05-01T00:00:00Z",
+        "note": "I said that about my partner, not me."
+      },
+      "cost_use": "tutor"
+    },
+    {
+      "slug": "sales-call-notes",
+      "label": "Sales-call notes",
+      "title": "Memory for sales-call notes",
+      "failure": "The account's main contact changed. Your assistant still preps the rep for the old one.",
+      "case": "sales",
+      "cost_use": "support_chat"
+    },
+    {
+      "slug": "game-npc-memory",
+      "label": "Game NPC memory",
+      "title": "Game NPC memory that remembers the player",
+      "failure": "The player switched class. Your NPC still talks to a ranger.",
+      "case": "game",
+      "cost_use": "tutor"
+    },
+    {
+      "slug": "clinic-booking-assistant",
+      "label": "Clinic or booking assistant",
+      "title": "Memory for a clinic or booking assistant",
+      "failure": "The patient's regular appointment moved. Your assistant still offers the old slot.",
+      "case": "clinic",
+      "cost_use": "support_chat"
+    }
+  ]
+}

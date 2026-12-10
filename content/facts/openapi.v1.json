@@ -1,0 +1,2902 @@
+{
+  "components": {
+    "schemas": {
+      "AccessInfo": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "by_user_id": {
+            "type": "string"
+          },
+          "grant_id": {
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "retain",
+              "recall",
+              "correct",
+              "list",
+              "history"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by_user_id",
+          "grant_id",
+          "op"
+        ],
+        "type": "object"
+      },
+      "AccessResponse": {
+        "properties": {
+          "access": {
+            "description": "Calls other users made under this user's grants, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/AccessInfo"
+            },
+            "type": "array"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "access"
+        ],
+        "type": "object"
+      },
+      "Change": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "by": {
+            "$ref": "#/components/schemas/FactRef"
+          },
+          "kind": {
+            "description": "recorded, update, never_true, superseded, removed (the memory's own housekeeping) or closed.",
+            "enum": [
+              "recorded",
+              "update",
+              "never_true",
+              "superseded",
+              "removed",
+              "closed"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CorrectionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "description": "The id of the fact to correct.",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "kind": {
+            "description": "update: the fact was true but no longer is (kept in history). never_true: the end user says it was never true; send it only on the end user's own correction.",
+            "enum": [
+              "update",
+              "never_true"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "description": "Why, in the end user's words. At most 2,000 bytes.",
+            "maxLength": 2000,
+            "nullable": true,
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Your own opaque id for the end user.",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "fact_id",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "CorrectionResponse": {
+        "properties": {
+          "at": {
+            "description": "When the correction was recorded.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "fact": {
+            "description": "The fact as it was.",
+            "type": "string"
+          },
+          "fact_id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "note": {
+            "nullable": true,
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "fact_id",
+          "kind",
+          "at",
+          "fact"
+        ],
+        "type": "object"
+      },
+      "DeleteResponse": {
+        "properties": {
+          "deleted": {
+            "description": "false when there was nothing stored for this user.",
+            "type": "boolean"
+          },
+          "deleted_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "receipt_id": {
+            "description": "Keep this as your record of the deletion.",
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "deleted",
+          "deleted_at",
+          "receipt_id",
+          "note"
+        ],
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "enum": [
+              "invalid_request",
+              "invalid_key",
+              "balance_empty",
+              "read_only_key",
+              "not_found",
+              "conflict",
+              "idempotency_conflict",
+              "too_large",
+              "rate_limited",
+              "not_stored",
+              "brain_unavailable",
+              "temporarily_unavailable",
+              "at_capacity",
+              "internal",
+              "under_review",
+              "not_confirmed"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "description": "Quote it to support.",
+            "type": "string"
+          },
+          "status_url": {
+            "description": "under_review only: the status of the first request sent with this Idempotency-Key (GET it with the same key).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "type": "object"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "type": "object"
+      },
+      "ExportResponse": {
+        "properties": {
+          "exported_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "sections": {
+            "additionalProperties": {
+              "description": "Everything stored for this user: facts, closed_facts, inputs, and more.",
+              "items": {
+                "additionalProperties": {
+                  "description": "Everything stored for this user: facts, closed_facts, inputs, and more."
+                },
+                "description": "Everything stored for this user: facts, closed_facts, inputs, and more.",
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "description": "Everything stored for this user: facts, closed_facts, inputs, and more.",
+            "type": "object"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "exported_at",
+          "sections"
+        ],
+        "type": "object"
+      },
+      "Fact": {
+        "properties": {
+          "fact": {
+            "description": "The fact, as one sentence.",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "description": "When it was stored.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_from": {
+            "description": "When it became true, if known.",
+            "nullable": true,
+            "type": "string"
+          },
+          "valid_to": {
+            "description": "When it stopped being true, if known.",
+            "nullable": true,
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fact",
+          "recorded_at"
+        ],
+        "type": "object"
+      },
+      "FactRef": {
+        "properties": {
+          "fact": {
+            "nullable": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "FactsResponse": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Pass as cursor for the next page; null on the last page.",
+            "nullable": true,
+            "type": "string"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "as_of",
+          "facts"
+        ],
+        "type": "object"
+      },
+      "GrantInfo": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "grant_id": {
+            "type": "string"
+          },
+          "live": {
+            "description": "Whether it can be used now.",
+            "type": "boolean"
+          },
+          "revoked_at": {
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "read",
+              "read_write"
+            ],
+            "type": "string"
+          },
+          "to_user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "grant_id",
+          "to_user_id",
+          "scope",
+          "created_at",
+          "live"
+        ],
+        "type": "object"
+      },
+      "GrantRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "description": "When the grant ends (RFC 3339). None: until revoked.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "scope": {
+            "description": "read, or read_write (read, retain, and update corrections).",
+            "enum": [
+              "read",
+              "read_write"
+            ],
+            "type": "string"
+          },
+          "to_user_id": {
+            "description": "The user who may use this user's memory.",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to_user_id",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "GrantsResponse": {
+        "properties": {
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantInfo"
+            },
+            "type": "array"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "grants"
+        ],
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
+      "HistoryResponse": {
+        "properties": {
+          "changes": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            },
+            "type": "array"
+          },
+          "fact": {
+            "$ref": "#/components/schemas/Fact"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "fact",
+          "changes"
+        ],
+        "type": "object"
+      },
+      "PendingResponse": {
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending"
+            ],
+            "type": "string"
+          },
+          "status_url": {
+            "description": "GET it to learn whether the write was stored and charged. Resend only if it says not_stored. An absolute URL; where the service has no public URL set, a path on the API's host.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "status",
+          "status_url",
+          "message"
+        ],
+        "type": "object"
+      },
+      "RecallRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of": {
+            "description": "Recall as things stood at this time (RFC 3339). Default: now.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "limit": {
+            "description": "How many facts at most. Default 10.",
+            "maximum": 50,
+            "minimum": 1,
+            "nullable": true,
+            "type": "integer"
+          },
+          "query": {
+            "description": "What to recall, in plain words. At most 1,000 characters.",
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Your own opaque id for the end user.",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "query"
+        ],
+        "type": "object"
+      },
+      "RecallResponse": {
+        "properties": {
+          "facts": {
+            "description": "Ranked, best first.",
+            "items": {
+              "$ref": "#/components/schemas/RecalledFact"
+            },
+            "type": "array"
+          },
+          "units": {
+            "description": "Units charged: one per 4 bytes of query, rounded up.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "facts",
+          "units"
+        ],
+        "type": "object"
+      },
+      "RecalledFact": {
+        "properties": {
+          "effective_from": {
+            "description": "When it takes or took effect, if known.",
+            "nullable": true,
+            "type": "string"
+          },
+          "fact": {
+            "description": "The fact as stored.",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "said_at": {
+            "description": "When it was said.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "source_text": {
+            "description": "The text the fact came from.",
+            "nullable": true,
+            "type": "string"
+          },
+          "status": {
+            "description": "current; scheduled (stated, not yet in effect); standing (a rule for every reply).",
+            "enum": [
+              "current",
+              "scheduled",
+              "standing"
+            ],
+            "type": "string"
+          },
+          "valid_from": {
+            "nullable": true,
+            "type": "string"
+          },
+          "valid_to": {
+            "nullable": true,
+            "type": "string"
+          },
+          "why": {
+            "description": "In plain words: where the fact came from and when.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fact",
+          "status",
+          "said_at",
+          "recorded_at",
+          "why"
+        ],
+        "type": "object"
+      },
+      "RequestStatusResponse": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "charged": {
+            "description": "false with stored when the text was already stored by an earlier write: nothing new was written.",
+            "type": "boolean"
+          },
+          "op": {
+            "enum": [
+              "retain",
+              "correct"
+            ],
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "status": {
+            "description": "pending: still being settled; stored or not_stored: final; review: we could not tell and a person will settle it (never charged twice).",
+            "enum": [
+              "pending",
+              "stored",
+              "not_stored",
+              "review"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "op",
+          "status",
+          "charged",
+          "at"
+        ],
+        "type": "object"
+      },
+      "RetainRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "occurred_at": {
+            "description": "When it happened (RFC 3339). Default: now.",
+            "format": "date-time",
+            "nullable": true,
+            "type": "string"
+          },
+          "text": {
+            "description": "What the end user said or did, in plain text. At most 32,000 bytes of UTF-8.",
+            "maxLength": 32000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "user_id": {
+            "description": "Your own opaque id for the end user.",
+            "pattern": "^[A-Za-z0-9._:-]{1,128}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "text"
+        ],
+        "type": "object"
+      },
+      "RetainResponse": {
+        "properties": {
+          "already_stored": {
+            "description": "true: this text was already stored for this user; its facts are listed and nothing is charged.",
+            "type": "boolean"
+          },
+          "facts": {
+            "description": "The facts stored from this text.",
+            "items": {
+              "$ref": "#/components/schemas/Fact"
+            },
+            "type": "array"
+          },
+          "superseded": {
+            "description": "Earlier facts these replaced.",
+            "items": {
+              "$ref": "#/components/schemas/SupersededFact"
+            },
+            "type": "array"
+          },
+          "units": {
+            "description": "Units charged: one per 4 bytes of text, rounded up; 0 when already_stored.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "user_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "facts",
+          "superseded",
+          "units",
+          "already_stored"
+        ],
+        "type": "object"
+      },
+      "StatusResponse": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "checked_at"
+        ],
+        "type": "object"
+      },
+      "SupersededFact": {
+        "properties": {
+          "fact": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "superseded_by": {
+            "description": "The new fact that replaced it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fact",
+          "superseded_by"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "apiKey": {
+        "description": "Authorization: Bearer \u003cyour API key\u003e",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Long-term memory for your app's end users. Prepaid: calls are charged from your balance. Retain and recall are charged per unit (one unit per 4 bytes of input text, rounded up); other calls per call; deleting an end user is free; grant calls are free. The only refusal for money is 402, when the balance is empty and auto top-up is off or failed. A user's memory is used only as that user, or by another user of yours with a live grant from that user. Test keys (ainsb_test_) reach a sandbox: a canned demo dataset and a scratch of their own that is cleared after 24 hours; no charge, never real work. as_of works there as it does live: the demo person moved from Lyon to Paris, so recall or list as of February 2026 to see the earlier truth. Every answer to a key says which: header AINS-Environment: live or sandbox. Each test key has a sandbox of its own: its end users, memories and grants are seen by no other key.",
+    "title": "AINS Brain API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.0.3",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Success."
+          }
+        },
+        "security": [],
+        "summary": "Liveness."
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "operationId": "openapi",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          }
+        },
+        "security": [],
+        "summary": "This document."
+      }
+    },
+    "/v1/corrections": {
+      "post": {
+        "operationId": "correct",
+        "parameters": [
+          {
+            "description": "Who is asking, when it is another user of yours with a grant from user_id.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingResponse"
+                }
+              }
+            },
+            "description": "Accepted, outcome pending: the write may have been stored. Read status_url before sending it again."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The balance is empty and auto top-up is off or failed."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This key can only read."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The fact is already closed; or the Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The memory could not be written; nothing was stored or charged. Send it again."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Correct a fact: no longer true, or never true."
+      }
+    },
+    "/v1/memories": {
+      "post": {
+        "operationId": "retain",
+        "parameters": [
+          {
+            "description": "Who is asking, when it is another user of yours with a grant from user_id.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetainResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingResponse"
+                }
+              }
+            },
+            "description": "Accepted, outcome pending: the write may have been stored. Read status_url before sending it again."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The balance is empty and auto top-up is off or failed."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This key can only read."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The memory could not be written; nothing was stored or charged. Send it again."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Store what an end user said or did."
+      }
+    },
+    "/v1/recall": {
+      "post": {
+        "operationId": "recall",
+        "parameters": [
+          {
+            "description": "Who is asking, when it is another user of yours with a grant from user_id.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecallRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecallResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The balance is empty and auto top-up is off or failed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Recall the facts that answer a query, best first."
+      }
+    },
+    "/v1/requests/{request_id}": {
+      "get": {
+        "operationId": "request_status",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestStatusResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "What became of a write that was answered 202 pending: stored or not, charged or not. An Idempotency-Key sent here is ignored: every read answers the current status."
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Success."
+          }
+        },
+        "security": [],
+        "summary": "Whether the service can serve memory now."
+      }
+    },
+    "/v1/users/{user_id}": {
+      "delete": {
+        "operationId": "delete_user",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a deletion: for 24 hours the first receipt is replayed, as long as nothing was stored for the user since; after new memories the deletion runs again with a new receipt. Deleting is free. The same key with a different request answers 409 idempotency_conflict.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This key can only read."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Delete everything stored for the end user. Free, and never refused for balance."
+      }
+    },
+    "/v1/users/{user_id}/access": {
+      "get": {
+        "operationId": "list_access",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "1 to 1000. Default 100.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Every call other users made under this user's grants, newest first. Free."
+      }
+    },
+    "/v1/users/{user_id}/export": {
+      "get": {
+        "operationId": "export_user",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This user's export is larger than one answer."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Everything stored for the end user, as JSON. Never refused for balance."
+      }
+    },
+    "/v1/users/{user_id}/facts": {
+      "get": {
+        "operationId": "list_facts",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The facts as they stood at this time. Default: now.",
+            "in": "query",
+            "name": "as_of",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "description": "next_cursor from the page before.",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1 to 200. Default 50.",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Who is asking, when it is another user of yours with a grant from user_id.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactsResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The balance is empty and auto top-up is off or failed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The end user's current facts, a page at a time."
+      }
+    },
+    "/v1/users/{user_id}/grants": {
+      "get": {
+        "operationId": "list_grants",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantsResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The grants this user has made. Free."
+      },
+      "post": {
+        "operationId": "create_grant",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantInfo"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This key can only read."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Let another of your users use this user's memory: read, or read_write. Only as the owner. Free."
+      }
+    },
+    "/v1/users/{user_id}/grants/{grant_id}": {
+      "delete": {
+        "operationId": "revoke_grant",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the owner may do this. Sent with another user's id, it answers 404 as for a user with no memory.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantInfo"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This key can only read."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such grant for this user, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Revoke a grant. It stops at once, also for a call already running. Free."
+      }
+    },
+    "/v1/users/{user_id}/history": {
+      "get": {
+        "operationId": "history",
+        "parameters": [
+          {
+            "description": "Your own opaque id for the end user.",
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The fact's id.",
+            "in": "query",
+            "name": "fact_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Who is asking, when it is another user of yours with a grant from user_id.",
+            "in": "header",
+            "name": "AINS-As-User",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Send the same key when you retry a call: for 24 hours the first answer is replayed, charged once and stored once. The same key with a different request answers 409 idempotency_conflict. An Idempotency-Key belongs to the API key that sent it: another of your keys never replays its answer.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResponse"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is not valid."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The key is missing, wrong or revoked."
+          },
+          "402": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The balance is empty and auto top-up is off or failed."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found, or no memory you can use for that user."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The Idempotency-Key was used with a different request, or its first request is still running or under our review (under_review)."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The body is larger than 64 KiB."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many calls with this key at once; wait for Retry-After.",
+            "headers": {
+              "RateLimit-Limit": {
+                "description": "Calls this key may make at once (the burst).",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Remaining": {
+                "description": "Calls left now.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "RateLimit-Reset": {
+                "description": "Seconds until the full burst is available again.",
+                "schema": {
+                  "type": "integer"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before trying again.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Something went wrong on our side; nothing more is known. Try again shortly."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unavailable right now (memory, the balance check, or no room for new end users); try again."
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "The change records of one fact."
+      }
+    }
+  },
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://api.ains.example"
+    }
+  ]
+}

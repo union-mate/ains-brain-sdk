@@ -1,0 +1,321 @@
+#!/usr/bin/env node
+/**
+ * Writes one day: an English source article from the facts bundle and a topic from content/topics.json, its seven
+ * translations, back-translation checks (the first 10 per language, then 1 in 7), and short social posts for the
+ * languages whose gate has passed. Then runs every check and stores the results in each file's front matter.
+ *
+ *   node scripts/daily/write.mjs            # today (UTC); DRY_RUN=1 says what it would do: no call, no file change
+ *
+ * Env: GEMINI_API_KEY (the writing key), DAILY_WRITER_MODEL (default in config.mjs), DAILY_WRITER_THINKING_LEVEL
+ * (optional), DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M (US$ per million tokens; needed when the writer id has no
+ * price in config.mjs PRICE_TABLE), TODAY,
+ * CONTENT_DIR, DRY_RUN=1, DAILY_WRITER=fake (offline; only with a CONTENT_DIR outside this repository's content/).
+ * A run never spends more than US$0.50 a day (cost.json keeps the day's total across reruns).
+ */
+import { join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import {
+  LANGS, MATRIX, SOCIAL, SITE, AI_LABEL, pageUrl, addDays, today, REPO, CONTENT_DIR, DAILY_CAP_USD,
+  DEFAULT_WRITER_MODEL, BACK_FIRST, SPOT_EVERY, BACK_PASS_SCORE, TOPIC_GAP_DAYS,
+} from "./config.mjs";
+import { loadBundle } from "./bundle.mjs";
+import { checkItem, checkSocial, titlesBefore } from "./check.mjs";
+import { CostMeter, CostCapError, geminiWriter, fakeWriter, pricesFor } from "./writer.mjs";
+import { BANNED_EXAMPLES } from "./rules.mjs";
+import { loadItems, itemFile, itemText, writeIfChanged, writeJSON, readJSON, updateItem, loadState, langState, loadHashes, hashesFile, signature } from "./record.mjs";
+
+const LANG_NAME = { ja: "Japanese", "zh-Hans": "Simplified Chinese", ko: "Korean", es: "Spanish", "pt-BR": "Brazilian Portuguese", de: "German", fr: "French" };
+const MAX_OUT = { source: 8192, translate: 8192, back: 6144, score: 1024, social: 2048 };
+/** Reasoning per task: hidden reasoning is billed as output and counts against the output cap, so a translation
+ *  left at the default level ran out of room (trial day 2026-12-11). "low" is the lowest this writer accepts (it refused
+ *  "minimal" with a 400). DAILY_WRITER_THINKING_LEVEL overrides all. */
+const THINK = { source: "low", translate: "low", back: "low", score: "low", social: "low" };
+const SOCIAL_LIMIT = { x: "at most 150 characters (75 for Japanese, Chinese or Korean)", bluesky: "at most 200 characters", mastodon: "at most 350 characters", threads: "at most 350 characters", linkedin: "at most 600 characters" };
+
+// ---------------------------------------------------------------- topic choice and back-translation schedule
+
+/** The topic used longest ago (never used first; bank order breaks ties), skipping any used in the last 60 days. */
+export function pickTopic(topics, used, date) {
+  const last = new Map();
+  for (const u of used) if (!last.has(u.topic) || last.get(u.topic) < u.date) last.set(u.topic, u.date);
+  const ok = topics.filter((t) => !last.has(t.id) || addDays(last.get(t.id), TOPIC_GAP_DAYS) <= date);
+  if (!ok.length) throw new Error(`no topic is free: every topic was used in the last ${TOPIC_GAP_DAYS} days (add topics to content/topics.json)`);
+  return ok.map((t, i) => ({ t, i, at: last.get(t.id) ?? "" })).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.i - b.i))[0].t;
+}
+
+const bt = (h) => h.back_translation ?? h.meta?.back_translation ?? {};
+/** Whether the next item in a language needs a back-translation check: every item until 10 pass in a row (counted
+ *  from the last failure), then the first after those and every 7th from there. */
+export function needsBackTranslation(history) {
+  let lastFail = -1;
+  history.forEach((h, i) => { if (bt(h).checked && bt(h).pass === false) lastFail = i; });
+  const after = history.slice(lastFail + 1);
+  let passes = 0, tenth = -1;
+  after.forEach((h, i) => { if (bt(h).checked && bt(h).pass) { passes++; if (passes === BACK_FIRST) tenth = i; } });
+  if (passes < BACK_FIRST) return true;
+  return (after.length - (tenth + 1)) % SPOT_EVERY === 0;
+}
+/** A translation's language is indexable once 10 items pass back-translation in a row (a failure starts again). */
+export function languageIndexable(itemsOfLang) {
+  let run = 0;
+  for (const it of itemsOfLang) { const b = bt(it); if (b.checked) run = b.pass ? run + 1 : 0; }
+  return run >= BACK_FIRST;
+}
+
+// ---------------------------------------------------------------- what the writer is told
+
+function sdkSummary(bundle) {
+  const src = readFileSync(join(REPO, "ts", "src", "index.ts"), "utf8");
+  const lines = [];
+  for (const [name, info] of bundle.sdk.methods.info) {
+    const sig = new RegExp(`^ {2}(?:async )?\\*?${name}\\([^\\n]*`, "m").exec(src)?.[0].trim().replace(/\s*\{$/, "") ?? name;
+    lines.push(`- brain.${sig}${info.schema ? `\n    ${info.schema} fields: ${[...bundle.schemaProps[info.schema]].join(", ")}` : ""}`);
+  }
+  const out = (n) => `${n}: ${[...(bundle.schemaProps[n] ?? [])].join(", ")}`;
+  return [
+    'Package: ains-brain (npm). Import: import { AinsBrain, isPending } from "ains-brain";',
+    "Client: const brain = new AinsBrain({ apiKey: process.env.AINS_BRAIN_API_KEY! });",
+    `Client options: ${[...bundle.sdk.clientOptions].join(", ")}. Per-call options (last argument): ${[...bundle.sdk.requestOptions].join(", ")}.`,
+    `Other exports: ${[...bundle.sdk.exports].filter((e) => /Error$|^isPending$|^DEFAULT_/.test(e)).join(", ")}.`,
+    "Methods (exact signatures):", ...lines,
+    "Answer shapes:", out("RetainResponse"), out("RecallResponse"), out("RecalledFact"), out("CorrectionResponse"), out("HistoryResponse"), out("Change"), out("FactsResponse"), out("Fact"), out("DeleteResponse"), out("GrantInfo"), out("PendingResponse"), out("RequestStatusResponse"),
+  ].join("\n");
+}
+const RULES = (slug) => `Rules (a program checks every one; an article that breaks one is not published):
+1. State only facts found in FACTS or SDK. Every number, price, date, endpoint and field name you write must appear there exactly as given. Do not compute or round new numbers. Do not invent customers, results or quotes.
+2. Tutorial form, 600 to 900 words of prose (code not counted): a short story from the use case, why an agent gets it wrong, the API idea, one TypeScript code sample, how to use it in an agent, and a closing "## Try it" section that ends with the link ${SITE}/?ref=blog-${slug}
+3. Use "## " headings. One \`\`\`ts code block (a second one is allowed). The code uses only the package "ains-brain" and only the calls under SDK, with arguments exactly as their signatures show (an object for retain, recall and correct; an id string first for the user methods). Only fields listed for each request type. Put any comment on its own line starting with //. Keep strings in the code in English.
+4. Never use these words in any form: ${BANNED_EXAMPLES}. Name no company, product, engine or test other than AINS Brain and its SDK.
+5. Do not mention human languages, translation or locales at all.
+6. Links: only ${SITE}/... and nothing else.
+7. Where FACTS says a feature is "preview", say it is in preview. The service is in public beta.`;
+
+export function requestFor(task, input) {
+  if (task === "source" || task === "repair_source") {
+    const facts = Object.fromEntries(input.topic.facts.map((r) => [r, input.bundle.resolve(r)]));
+    const system = `You write one developer tutorial for the AINS Brain blog. AINS Brain is a memory API for AI agents: it stores dated facts about each end user of an app.\n${RULES(input.topic.id)}\nAnswer with JSON only: {"title": string (under 80 characters), "description": string (one sentence, under 155 characters), "slug": string (lowercase words joined by hyphens, under 60 characters), "body_markdown": string}.`;
+    let user = `DATE: ${input.date}\nTOPIC: ${JSON.stringify({ use_case: input.topic.label, angle: input.topic.angle, calls: input.topic.calls })}\nFACTS: ${JSON.stringify(facts)}\nSDK:\n${sdkSummary(input.bundle)}`;
+    if (task === "repair_source") user += `\n\nYOUR DRAFT:\n${JSON.stringify(input.draft)}\n\nThe checks found these problems; fix every one and keep the rest:\n- ${input.problems.join("\n- ")}`;
+    return { system, user, maxOutputTokens: MAX_OUT.source, json: true, thinkingLevel: THINK.source };
+  }
+  if (task === "translate" || task === "repair_translate") {
+    const system = `Translate a developer article from English into ${LANG_NAME[input.lang]} for developers. Keep exactly: every heading line (same count and level, heading text translated), every code block character for character (you may translate only comment lines that start with //), every number, date, endpoint, field name, link and product name. Do not add or drop sentences. Never use these words: ${BANNED_EXAMPLES}. Do not mention human languages or translation. Answer with JSON only: {"title": string, "description": string, "body_markdown": string}.`;
+    let user = JSON.stringify({ title: input.source.title, description: input.source.description, body_markdown: input.source.body });
+    if (task === "repair_translate") user += `\n\nYOUR DRAFT:\n${JSON.stringify(input.draft)}\n\nThe checks found these problems; fix every one:\n- ${input.problems.join("\n- ")}`;
+    return { system, user, maxOutputTokens: MAX_OUT.translate, json: true, thinkingLevel: THINK.translate };
+  }
+  if (task === "back") return { system: "Translate this developer article into English, sentence by sentence, as literally as reads naturally. Keep code blocks as they are. Answer with the English text only.", user: input.text, maxOutputTokens: MAX_OUT.back, json: false, thinkingLevel: THINK.back };
+  if (task === "score") {
+    return {
+      system: 'Compare two English developer articles: SOURCE and BACK (a translation of SOURCE translated back). Do they say the same things: the same facts, numbers, steps, warnings and code? Wording may differ. Answer with JSON only: {"score": number from 0 to 1, "same_meaning": boolean, "differences": [at most 3 short strings]}. same_meaning is false if any fact, number, step or code differs or is missing.',
+      user: `SOURCE:\n${input.source}\n\nBACK:\n${input.back}`, maxOutputTokens: MAX_OUT.score, json: true, thinkingLevel: THINK.score,
+    };
+  }
+  if (task === "social") {
+    const system = `Write one short post per channel about the article below, in ${input.lang === "en" ? "English" : LANG_NAME[input.lang]}, for developers. Each post is written fresh: a different opening and a different concrete detail from the article (a fact, a field or a call). Lengths: ${input.channels.map((c) => `${c} ${SOCIAL_LIMIT[c]}`).join("; ")}. No link and no AI label (both are added). At most one hashtag. Same rules as the article: only facts in it, never these words: ${BANNED_EXAMPLES}; no superlatives; do not mention human languages or translation. Answer with JSON only: {"posts": {${input.channels.map((c) => `"${c}": string`).join(", ")}}}.`;
+    return { system, user: JSON.stringify({ title: input.title, body_markdown: input.body }), maxOutputTokens: MAX_OUT.social, json: true, thinkingLevel: THINK.social };
+  }
+  throw new Error(`unknown task ${task}`);
+}
+
+const parseJSON = (text, what) => {
+  const t = String(text).trim().replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
+  try { return JSON.parse(t); } catch { throw new Error(`the writer's ${what} was not JSON`); }
+};
+const sanitizeSlug = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+
+// ---------------------------------------------------------------- one day
+
+export async function writeDay({ contentDir, date, writer, bundle, topics, meter, dryRun = false, log = () => {} }) {
+  const dailyDir = join(contentDir, "daily"), dayDir = join(dailyDir, date);
+  const state = loadState(contentDir);
+  const all = loadItems(dailyDir);
+  const day = () => all.filter((i) => i.date === date);
+  const socialFile = join(dayDir, "social.json"), costFile = join(dayDir, "cost.json");
+  const social = readJSON(socialFile, {});
+  const socialWanted = SOCIAL.flatMap((ch) => Object.keys(MATRIX[ch]).filter((l) => langState(state, l) === "passed").map((l) => `${ch}:${l}`));
+  const missing = LANGS.filter((l) => !day().some((i) => i.lang === l));
+  const btPending = day().filter((i) => i.lang !== "en" && (i.meta.back_translation?.required && !i.meta.back_translation?.checked));
+  const socialMissing = socialWanted.filter((k) => !social[k]);
+  const result = { written: [], skipped: [], cost: null };
+
+  if (dryRun) {
+    const en = day().find((i) => i.lang === "en");
+    const topic = en ? en.meta.topic : pickTopic(topics, all.filter((i) => i.lang === "en").map((i) => ({ topic: i.meta.topic, date: i.date })), date).id;
+    const calls = missing.length + (missing.length - (missing.includes("en") ? 1 : 0)) * 2 + btPending.length * 2 + new Set(socialMissing.map((k) => k.split(":")[1])).size;
+    log(`Dry run: ${date}, topic ${topic}; would write ${missing.length ? missing.join(", ") : "nothing new"}; ${socialMissing.length} social posts; at most ${calls} writer calls, never past US$${meter.capUsd.toFixed(2)} for the day. Nothing called, nothing changed.`);
+    return { ...result, dryRun: true, topic, missing, socialMissing };
+  }
+  if (!missing.length && !btPending.length && !socialMissing.length) {
+    log(`${date}: every item and post is written already; nothing to do.`);
+    recheck({ contentDir, date, bundle, state, all, log });
+    return result;
+  }
+
+  meter.seed(readJSON(costFile, {}));
+  const ask = async (task, input) => {
+    const req = requestFor(task, input);
+    const worst = meter.reserve(req.system + req.user, req.maxOutputTokens);
+    try {
+      const r = await writer.generate({ task, input, ...req });
+      meter.add(r.usage, worst);
+      if (r.modelVersion && writer.versionPriced && !writer.versionPriced(r.modelVersion))
+        meter.stopped = "the writer answered as a version whose price is not in config.mjs (PRICE_TABLE): set DAILY_PRICE_IN_PER_M and DAILY_PRICE_OUT_PER_M";
+      return r.text;
+    } catch (e) {
+      if (e.notCharged) meter.rejected(); // refused before any writing: not billed
+      else meter.add(e.usage ?? {}, worst); // a failed call may still have been charged: count its worst case
+      throw e;
+    } finally {
+      writeJSON(costFile, { date, ...meter.toJSON() });
+      result.cost = meter.toJSON();
+    }
+  };
+  const skip = (what, e) => { result.skipped.push({ what, reason: e.message }); log(`${date} ${what}: not written (${e.message})`); };
+
+  // 1. the English source
+  let en = day().find((i) => i.lang === "en");
+  if (!en) {
+    try {
+      const topic = pickTopic(topics, all.filter((i) => i.lang === "en").map((i) => ({ topic: i.meta.topic, date: i.date })), date);
+      let draft = parseJSON(await ask("source", { topic, bundle, date }), "article");
+      const taken = new Set(all.map((i) => i.meta.slug));
+      let slug = sanitizeSlug(draft.slug) || topic.id;
+      if (taken.has(slug)) slug = `${slug}-${date.replace(/-/g, "")}`;
+      const build = (d) => ({ date, lang: "en", file: itemFile(dailyDir, date, "en"), body: String(d.body_markdown ?? ""),
+        meta: { title: one(d.title), description: one(d.description), slug, lang: "en", date, topic: topic.id, index: false, publish: false, checks: {}, back_translation: { checked: false, required: false, reason: "source article" }, published: {} } });
+      let it = build(draft);
+      const c = checkItem(it, { bundle, languageState: { languages: { en: { state: "passed" } } } });
+      if (!c.pass) {
+        log(`${date} en: first draft failed ${c.reasons.length} checks; one repair`);
+        try { const fixed = build(parseJSON(await ask("repair_source", { topic, bundle, date, draft, problems: c.reasons }), "article")); if (checkItem(fixed, { bundle, languageState: { languages: { en: { state: "passed" } } } }).reasons.length < c.reasons.length) it = fixed; } catch (e) { if (e instanceof CostCapError) throw e; log(`${date} en: repair failed (${e.message})`); }
+      }
+      writeIfChanged(it.file, itemText(it.meta, it.body));
+      all.push(it); en = it; result.written.push("en");
+    } catch (e) {
+      skip("en", e);
+      return result; // no source, nothing else can be written
+    }
+  }
+
+  // 2. translations
+  for (const lang of LANGS.filter((l) => l !== "en" && !day().some((i) => i.lang === l))) {
+    try {
+      const source = { title: en.meta.title, description: en.meta.description, body: en.body };
+      let draft = parseJSON(await ask("translate", { lang, source }), "translation");
+      const build = (d) => ({ date, lang, file: itemFile(dailyDir, date, lang), body: String(d.body_markdown ?? ""),
+        meta: { title: one(d.title), description: one(d.description), slug: en.meta.slug, lang, date, topic: en.meta.topic, source: "en", index: false, publish: false, checks: {}, published: {} } });
+      let it = build(draft);
+      const ctx = { bundle, languageState: { languages: { [lang]: { state: "passed" } } }, source: en };
+      const firstProblems = checkItem({ ...it, meta: { ...it.meta, back_translation: { checked: false, required: false } } }, ctx).reasons;
+      if (firstProblems.length) {
+        log(`${date} ${lang}: first draft failed ${firstProblems.length} checks; one repair`);
+        try { const fixed = build(parseJSON(await ask("repair_translate", { lang, source, draft, problems: firstProblems }), "translation")); if (checkItem({ ...fixed, meta: { ...fixed.meta, back_translation: { checked: false, required: false } } }, ctx).reasons.length < firstProblems.length) it = fixed; } catch (e) { if (e instanceof CostCapError) throw e; log(`${date} ${lang}: repair failed (${e.message})`); }
+      }
+      const history = all.filter((i) => i.lang === lang && i.date < date);
+      it.meta.back_translation = needsBackTranslation(history) ? { checked: false, required: true } : { checked: false, required: false, reason: "spot check: not this one" };
+      writeIfChanged(it.file, itemText(it.meta, it.body));
+      all.push(it); result.written.push(lang);
+    } catch (e) {
+      skip(lang, e);
+      if (e instanceof CostCapError) break;
+    }
+  }
+
+  // 3. back-translation checks that are due
+  if (!meter.stopped) for (const it of day().filter((i) => i.lang !== "en" && i.meta.back_translation?.required && !i.meta.back_translation?.checked)) {
+    try {
+      const back = await ask("back", { lang: it.lang, text: it.body });
+      const s = parseJSON(await ask("score", { source: en.body, back }), "score");
+      const score = Number(s.score);
+      const pass = Boolean(s.same_meaning) && Number.isFinite(score) && score >= BACK_PASS_SCORE;
+      updateItem(it, { back_translation: { checked: true, required: true, pass, score: Number.isFinite(score) ? score : null, on: date, differences: (s.differences ?? []).slice(0, 3).map((d) => one(d).slice(0, 160)) } });
+    } catch (e) {
+      skip(`${it.lang} back-translation`, e);
+      if (e instanceof CostCapError) break;
+    }
+  }
+
+  // 4. social posts, fresh per channel and language, only for languages whose gate passed
+  const hashes = loadHashes(contentDir);
+  const byLang = {};
+  for (const k of socialWanted.filter((k) => !social[k])) { const [ch, l] = k.split(":"); (byLang[l] ??= []).push(ch); }
+  for (const [lang, channels] of Object.entries(byLang)) {
+    if (meter.stopped) { skip(`social ${lang}`, new CostCapError(`cost cap: ${meter.stopped}`)); continue; }
+    const it = day().find((i) => i.lang === lang);
+    if (!it) continue;
+    try {
+      const out = parseJSON(await ask("social", { lang, channels, date, slug: it.meta.slug, title: it.meta.title, body: it.body }), "posts");
+      for (const ch of channels) {
+        const core = one(out.posts?.[ch]);
+        const url = pageUrl(lang, it.meta.slug);
+        const text = `${core}\n\n${AI_LABEL[lang]}\n${url}?ref=${ch}`;
+        const c = checkSocial({ channel: ch, lang, text, core, url }, { bundle, record: hashes.posts, languageState: state });
+        social[`${ch}:${lang}`] = { text, ok: c.pass, reasons: c.reasons };
+        if (c.pass) hashes.posts.push({ key: `${ch}:${lang}`, date, sig: c.sig });
+        else log(`${date} ${ch}:${lang} post refused: ${c.reasons.join("; ")}`);
+      }
+      hashes.posts = hashes.posts.filter((p) => p.date >= addDays(date, -365));
+      writeJSON(socialFile, social);
+      writeJSON(hashesFile(contentDir), hashes);
+    } catch (e) {
+      skip(`social ${lang}`, e);
+      if (e instanceof CostCapError) break;
+    }
+  }
+
+  recheck({ contentDir, date, bundle, state, all, log });
+  if (meter.stopped || result.skipped.some((s) => /cost cap/.test(s.reason))) log(`${date}: stopped at the cost cap (US$${meter.spentUsd.toFixed(4)} of US$${meter.capUsd.toFixed(2)}). A rerun today continues within what is left.`);
+  return result;
+}
+
+/** Runs every check on the day's items, stores the results, and sets `index` on every item of each language. */
+function recheck({ date, bundle, state, all, log }) {
+  const en = all.find((i) => i.date === date && i.lang === "en");
+  for (const it of all.filter((i) => i.date === date)) {
+    const c = checkItem(it, { bundle, languageState: state, source: en, titles: titlesBefore(all, it) });
+    updateItem(it, { checks: c, publish: c.pass });
+    log(`${c.pass ? "ok  " : "HELD"} ${date} ${it.lang}${c.pass ? "" : `: ${c.reasons.join("; ")}`}`);
+  }
+  for (const lang of LANGS) {
+    const items = all.filter((i) => i.lang === lang);
+    const open = lang === "en" || languageIndexable(items);
+    for (const it of items) {
+      const b = it.meta.back_translation ?? {};
+      const index = open && it.meta.publish === true && !(b.checked && b.pass === false);
+      if (it.meta.index !== index) updateItem(it, { index });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- command line
+
+async function main() {
+  const contentDir = resolve(process.env.CONTENT_DIR || CONTENT_DIR);
+  const date = process.env.TODAY || today();
+  const dryRun = process.env.DRY_RUN === "1";
+  const summary = (s) => { console.log(s); if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${s}\n`, { flag: "a" }); };
+  const topicsFile = existsSync(join(contentDir, "topics.json")) ? join(contentDir, "topics.json") : join(CONTENT_DIR, "topics.json");
+  const topics = JSON.parse(readFileSync(topicsFile, "utf8")).topics;
+  const bundle = loadBundle(REPO);
+  const model = process.env.DAILY_WRITER_MODEL || DEFAULT_WRITER_MODEL;
+  const prices = pricesFor(model, process.env);
+  const meter = new CostMeter({ capUsd: DAILY_CAP_USD, inPerM: prices.inPerM, outPerM: prices.outPerM });
+  let writer;
+  if (dryRun) writer = { generate: () => { throw new Error("dry run"); } };
+  else if (process.env.DAILY_WRITER === "fake") {
+    if (resolve(contentDir) === resolve(CONTENT_DIR)) throw new Error("DAILY_WRITER=fake writes placeholder text: set CONTENT_DIR to a folder outside this repository's content/");
+    writer = fakeWriter();
+  } else if (!process.env.GEMINI_API_KEY) {
+    summary("::warning::GEMINI_API_KEY is not set: no article written today (content/README.md, owner steps).");
+    return;
+  } else writer = geminiWriter({ apiKey: process.env.GEMINI_API_KEY, model, thinkingLevel: process.env.DAILY_WRITER_THINKING_LEVEL || undefined, pricesExplicit: prices.explicit });
+  const r = await writeDay({ contentDir, date, writer, bundle, topics, meter, dryRun, log: summary });
+  if (r.cost) summary(`Writer cost today: US$${r.cost.spent_usd.toFixed(4)} of US$${r.cost.cap_usd.toFixed(2)} (${r.cost.calls} calls).`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}

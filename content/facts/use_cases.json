@@ -1,0 +1,65 @@
+{
+  "about": "Worked examples, one per buyer case (panel round 3, 2026-12-10): a fact said earlier (occurred_at), its change, recall now, recall as of a date between them, one never_true correction of the current fact, and the same question again. English only: on staging, non-English changes were not reliable (ops/conversion/panel_2026-12-10_round3/MULTILINGUAL_CHECK.txt), so the site makes no language claim. Every date is in the past (a change dated in the future replaced the old fact at once in one staging run). Each story ran once against the staging API (scripts/use-cases-run.mjs); the real answers are in use_cases.evidence.json, and only stories whose answers met `expect` are shown (scripts/use-cases.mjs judge). expect.now / expect.then: words the current / earlier fact must contain, and the other must not.",
+  "cases": [
+    {
+      "id": "support",
+      "label": "Support: delivery address",
+      "query": "Where should my orders ship?",
+      "before": { "text": "Please ship my orders to 12 Elm Street, Leeds.", "occurred_at": "2026-02-03T10:00:00Z" },
+      "change": { "text": "I moved. Ship my orders to 4 Harbour Road, Bristol from now on.", "occurred_at": "2026-09-14T10:00:00Z" },
+      "as_of": "2026-05-01T00:00:00Z",
+      "note": "Wrong customer: I never moved.",
+      "expect": { "now": "Harbour Road", "then": "Elm Street" }
+    },
+    {
+      "id": "tutor",
+      "label": "Tutor: course progress",
+      "query": "Which chapter of the algebra course am I on?",
+      "before": { "text": "I am on chapter 3 of the algebra course.", "occurred_at": "2026-02-10T16:00:00Z" },
+      "change": { "text": "I finished chapter 6 and I am now on chapter 7 of the algebra course.", "occurred_at": "2026-10-20T16:00:00Z" },
+      "as_of": "2026-04-01T00:00:00Z",
+      "note": "That was my brother's progress, not mine.",
+      "expect": { "now": "chapter 7", "then": "chapter 3" }
+    },
+    {
+      "id": "clinic",
+      "label": "Clinic: booking",
+      "query": "When is my regular appointment?",
+      "before": { "text": "My regular appointment is on Tuesdays at 9am.", "occurred_at": "2026-02-05T08:30:00Z" },
+      "change": { "text": "My regular appointment moved to Thursdays at 2pm.", "occurred_at": "2026-08-12T08:30:00Z" },
+      "as_of": "2026-04-01T00:00:00Z",
+      "note": "Booked for the wrong patient.",
+      "expect": { "now": "Thursday", "then": "Tuesday" }
+    },
+    {
+      "id": "lease",
+      "label": "Lease: rent change",
+      "query": "What is my monthly rent?",
+      "before": { "text": "My rent is 1,800 dollars a month.", "occurred_at": "2026-01-15T12:00:00Z" },
+      "change": { "text": "My rent went up to 1,950 dollars a month.", "occurred_at": "2026-07-01T12:00:00Z" },
+      "as_of": "2026-03-01T00:00:00Z",
+      "note": "That was the quote for another unit.",
+      "expect": { "now": "1950", "then": "1800" }
+    },
+    {
+      "id": "sales",
+      "label": "Sales: account contact",
+      "query": "Who is our main contact?",
+      "before": { "text": "Our main contact is Dana Lee, head of IT.", "occurred_at": "2026-02-20T15:00:00Z" },
+      "change": { "text": "Our main contact is now Sam Ortiz, head of IT.", "occurred_at": "2026-09-01T15:00:00Z" },
+      "as_of": "2026-05-01T00:00:00Z",
+      "note": "Wrong account.",
+      "expect": { "now": "Sam Ortiz", "then": "Dana Lee" }
+    },
+    {
+      "id": "game",
+      "label": "Game: player character",
+      "query": "What class is my character?",
+      "before": { "text": "My character's class is ranger.", "occurred_at": "2026-03-02T19:00:00Z" },
+      "change": { "text": "I switched my character's class to mage.", "occurred_at": "2026-10-05T19:00:00Z" },
+      "as_of": "2026-06-01T00:00:00Z",
+      "note": "Typed in the wrong game.",
+      "expect": { "now": "mage", "then": "ranger" }
+    }
+  ]
+}
