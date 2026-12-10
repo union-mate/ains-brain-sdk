@@ -44,6 +44,32 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  vercel-ai:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/vercel-ai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+
+  crewai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install ./integrations/crewai
+      - run: python -m unittest discover -s integrations/crewai/tests -v
+      - run: python -m build integrations/crewai --outdir dist
+
   go:
     runs-on: ubuntu-latest
     defaults:
