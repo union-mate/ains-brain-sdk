@@ -1,0 +1,81 @@
+"""Offline self-test: the cases, the scoring and the runner, checked with the two reference adapters. No network.
+
+    python3 selftest.py
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import run  # noqa: E402
+import scoring  # noqa: E402
+from adapters import ains_brain, naive, perfect  # noqa: E402
+
+
+def test_cases():
+    doc = run.load_cases()
+    ids = [c["id"] for c in doc["cases"]]
+    assert len(ids) == len(set(ids)), "case ids must be unique"
+    per_group = {}
+    for c in doc["cases"]:
+        for g in dict.fromkeys(ch["group"] for ch in c["checks"]):
+            per_group[g] = per_group.get(g, 0) + 1
+    assert per_group == {"changed_now": 12, "earlier_date": 12, "mistake": 10, "coexist": 10}, per_group
+    assert set(per_group) == set(doc["groups"])
+
+
+def test_scoring():
+    f = lambda text, ended=False: [{"text": text, "ended": ended}]  # noqa: E731
+    assert scoring.shown("Porto", f("The user moved from Lyon to Porto."))
+    assert not scoring.shown("Lyon", f("The user moved from Lyon to Porto."))
+    assert not scoring.shown("Lyon", f("The user no longer lives in Lyon."))
+    assert not scoring.shown("Graz", f("The user has never lived in Graz."))
+    assert scoring.shown("lyon", f("User lives in LYON"))
+    assert scoring.shown("Lyon", f("The user lives in Lyon.", ended=True))
+    assert not scoring.shown_current("Lyon", f("The user lives in Lyon.", ended=True))
+    # The known artifact: the value BEFORE the denial is not seen as denied, so it still counts as shown.
+    assert scoring.shown("Ingrid", f("Ingrid is no longer the user's manager."))
+    chk = {"check": "x", "group": "coexist", "ask": "now", "rule": "current_only", "value": "Miso"}
+    assert scoring.score({"checks": [chk]}, {"now": f("The user has a dog called Miso.")})[0]["passed"]
+    both = f("The user has a dog called Miso.") + f("The user had a dog called Miso.", ended=True)
+    assert not scoring.score({"checks": [chk]}, {"now": both})[0]["passed"]
+    assert scoring.by_group([{"group": "a", "passed": True}, {"group": "a", "passed": False}, {"group": "b", "passed": True}]) \
+        == {"a": False, "b": True}
+
+
+def _run_all(svc):
+    return [(c, run.run_case(svc, c)) for c in run.load_cases()["cases"]]
+
+
+def test_perfect_passes_every_case():
+    for case, rec in _run_all(perfect.Adapter()):
+        assert not rec["errors"], rec
+        assert all(rec["groups"].values()), (case["id"], rec["checks"], rec["answers"])
+
+
+def test_naive_fails_every_mistake_case():
+    svc = naive.Adapter()
+    for case, rec in _run_all(svc):
+        assert not rec["errors"], rec
+        if "mistake" in rec["groups"]:
+            assert rec["groups"]["mistake"] is False, (case["id"], rec["answers"])
+    assert not svc.users, "every user must be deleted"
+
+
+def test_ains_brain_refuses_a_test_key():
+    for env in ({}, {"AINS_BRAIN_API_KEY": "ainsb_test_x"}):
+        try:
+            ains_brain.Adapter(env=env)
+        except SystemExit:
+            continue
+        raise AssertionError(f"accepted {env!r}")
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    for t in tests:
+        t()
+        print("ok  ", t.__name__)
+    print(f"{len(tests)} passed")

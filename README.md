@@ -92,5 +92,6 @@ AINS_BRAIN_API_KEY=ainsb_test_... npm start
 
 - Docs & Quickstart: https://dev-brain.ai-no-te.io/docs/quickstart
 - OpenAPI 3.0 spec: [`openapi/v1.json`](./openapi/v1.json)
+- Correction test, for any memory service: [`bench/correction-test/`](./bench/correction-test/README.md)
 - Security policy: [`SECURITY.md`](./SECURITY.md)
 - License: MIT ([`LICENSE`](./LICENSE))
