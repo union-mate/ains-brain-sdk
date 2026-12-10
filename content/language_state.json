@@ -1,13 +1,45 @@
 {
   "about": "The language gate: an item in a language whose state is not passed is never published. passed needs a production write and recall in that language (scripts/daily/language-check.mjs, weekly, with AINS_PROD_TEST_KEY). English starts passed: the use-case stories ran on the real service in English (content/facts/use_cases.evidence.json); the weekly check re-tests it too.",
   "languages": {
-    "en": { "state": "passed", "checked_at": null, "why": "the use-case stories ran on the real service in English" },
-    "ja": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "zh-Hans": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "ko": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "es": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "pt-BR": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "de": { "state": "pending", "checked_at": null, "why": "not checked in production yet" },
-    "fr": { "state": "pending", "checked_at": null, "why": "not checked in production yet" }
+    "en": {
+      "state": "passed",
+      "checked_at": null,
+      "why": "the use-case stories ran on the real service in English"
+    },
+    "ja": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "zh-Hans": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "ko": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "es": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "pt-BR": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "de": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    },
+    "fr": {
+      "state": "passed",
+      "checked_at": "2026-12-10T13:07:53Z",
+      "why": "staging check 2026-12-10 13:03-13:07 UTC on revision ains-brain-00013-8wj, the same build (f00f7393) as production ains-brain-00008-98q: 'I live in X' then 'I moved to Y last month' in this language; Y served as current, test user deleted. Same behaviour as English: in this undated-then-moved case the earlier city is also still served. Evidence: .growth/deploy_prod_2026-12-10_ml/LANGUAGE_CHECK.md. Owner 2026-12-10: 'follow your decision'. The weekly production check replaces this once AINS_PROD_TEST_KEY exists."
+    }
   }
 }
