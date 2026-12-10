@@ -6,6 +6,10 @@ Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, lat
 |---|---|---|---|
 | `ains-brain-ai-sdk` | npm | `0.1.0-beta.1` | `integrations/vercel-ai` |
 | `crewai-ains-brain` | PyPI | `0.1.0b1` | `integrations/crewai` |
+| `langchain-ains-brain` | PyPI | `0.1.0b1` | `integrations/langgraph` (not published yet: step 5, waits on the owner's PyPI step) |
+| `ains-brain-openai-agents` | PyPI | `0.1.0b1` | `integrations/openai-agents` (not published yet: step 5, waits on the owner's PyPI step) |
+| `ains-brain-mastra` | npm | `0.1.0-beta.1` | `integrations/mastra` (step 6) |
+| `llama-index-tools-ains-brain` | PyPI | `0.1.0b1` | `integrations/llamaindex` (not published yet: step 5, waits on the owner's PyPI step) |
 
 ## Before
 
@@ -178,3 +182,62 @@ Text for our own pages or posts, if wanted:
 crewai-ains-brain: CrewAI tools for AINS Brain, long-term memory per end user with each fact's history.
 pip install --pre crewai-ains-brain   https://brain.ai-no-te.io/?ref=crewai
 ```
+
+## 5 to 8. The framework packages of 2026-12-10 (workflow `publish-integrations.yml`)
+
+The four packages publish from GitHub Actions, workflow `.github/workflows/publish-integrations.yml`: run it by
+hand (Actions, "Publish framework integrations", Run workflow, pick the package) or push a tag
+`integrations-<name>-v<version>`, where `<name>` is `mastra`, `langgraph`, `openai-agents` or `llamaindex`
+and `<version>` must equal the package's version. Each job runs the package's own tests, builds it, and skips the
+upload when that version is already on the registry. The listings for each are in `LISTINGS_2026-12-10.md`.
+
+```bash
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=mastra
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=langgraph
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=openai-agents
+gh workflow run publish-integrations.yml -R union-mate/ains-brain-sdk --ref main -f package=llamaindex
+```
+
+### 5. PyPI (owner, once): add three pending publishers
+
+The three PyPI projects do not exist yet, and Trusted Publishing can create a project only after its owner adds a
+"pending publisher" for that name. Until then the three PyPI jobs fail at the upload step. On pypi.org, logged in as
+the account that owns `ains-brain`:
+
+1. Open https://pypi.org/manage/account/publishing/
+2. Under "Add a new pending publisher", choose the **GitHub** tab and fill the form three times, once per row:
+
+| PyPI Project Name | Owner | Repository name | Workflow name | Environment name |
+|---|---|---|---|---|
+| `langchain-ains-brain` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
+| `ains-brain-openai-agents` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
+| `llama-index-tools-ains-brain` | `union-mate` | `ains-brain-sdk` | `publish-integrations.yml` | (leave blank) |
+
+3. Click "Add" after each row. The list on the same page then shows three pending publishers.
+
+Then run the three PyPI jobs (the last three `gh workflow run` lines above). The first upload turns each pending
+publisher into the project's normal trusted publisher; no API token is made or stored.
+
+### 6. npm: `ains-brain-mastra`
+
+Published by the `mastra` job with the repository secret `NPM_TOKEN`, provenance, and the `beta` dist-tag. The job
+runs `npm ci`, `npm run typecheck`, `npm test` (15 tests, no network) and `npm pack --dry-run` first, on Node 24
+(`@mastra/core` needs 22.13 or later). Check: `npm view ains-brain-mastra dist-tags`.
+
+### After each
+
+From a fresh venv (or an empty npm folder), install from the registry and run the README example once against a
+test key:
+
+```bash
+pip install "langchain-ains-brain==0.1.0b1" langchain langgraph     # then the README's create_agent example
+pip install "ains-brain-openai-agents==0.1.0b1"                     # then the README's Runner example
+pip install "llama-index-tools-ains-brain==0.1.0b1"                 # then the README's FunctionAgent example
+npm install ains-brain ains-brain-mastra@beta @mastra/core zod       # then the README's Agent example
+```
+
+The OpenAI Agents run matters most: its tools are strict, and the offline tests use a scripted model, so only a live
+call shows that the API accepts the schemas (lengths are left out of them on purpose; `kind` uses `enum`).
+
+Then update `dev-brain.ai-no-te.io/docs/integrations` (console repo, `site/docs/integrations.mdx`): one tab per
+package with its install line and example, so the listings can point at our own docs.
