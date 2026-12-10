@@ -1,7 +1,7 @@
 ---
 title: "Your NPC still greets a ranger who became a mage"
 tags: gamedev, ai, memory, typescript
-canonical_url: ""
+canonical_url: "https://dev-brain.ai-no-te.io/docs/use-cases/game-npc-memory"
 publish_on: 2027-01-12
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: "Your journaling app still nudges them every morning"
 tags: ai, javascript, memory, typescript
-canonical_url: ""
+canonical_url: "https://dev-brain.ai-no-te.io/docs/use-cases/ai-companion"
 publish_on: 2026-12-29
 ---
 

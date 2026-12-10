@@ -1,7 +1,7 @@
 ---
 title: "Your support agent still ships to the old address"
 tags: ai, agents, memory, typescript
-canonical_url: ""
+canonical_url: "https://dev-brain.ai-no-te.io/docs/use-cases/support-agent"
 publish_on: 2026-12-15
 ---
 

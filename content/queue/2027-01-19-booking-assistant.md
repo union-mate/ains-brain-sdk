@@ -1,7 +1,7 @@
 ---
 title: "Your booking assistant still offers the old slot"
 tags: ai, python, agents, memory
-canonical_url: ""
+canonical_url: "https://dev-brain.ai-no-te.io/docs/use-cases/clinic-booking-assistant"
 publish_on: 2027-01-19
 ---
 

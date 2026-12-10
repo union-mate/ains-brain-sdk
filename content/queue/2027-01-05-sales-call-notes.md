@@ -1,7 +1,7 @@
 ---
 title: "Your sales assistant still preps the rep for the old contact"
 tags: ai, python, agents, sales
-canonical_url: ""
+canonical_url: "https://dev-brain.ai-no-te.io/docs/use-cases/sales-call-notes"
 publish_on: 2027-01-05
 ---
 
