@@ -1,0 +1,24 @@
+{
+  "bluesky:en": {
+    "text": "When customers change their address, outdated chat logs cause shipping errors. AINS Brain stores dated facts: POST /v1/memories tracks when text was said and replaces older facts while saving history.\n\nAI-assisted\nhttps://dev-brain.ai-no-te.io/blog/en/customer-support-store-and-recall-facts?ref=bluesky",
+    "ok": false,
+    "reasons": [
+      "too long for bluesky"
+    ]
+  },
+  "mastodon:en": {
+    "text": "Automated support often fails when transcripts contain conflicting statements over time. The ains-brain npm package lets you retain user statements with an occurred_at timestamp. When recalling via POST /v1/recall, older superseded facts are updated so your application receives the currently active facts. #developers\n\nAI-assisted\nhttps://dev-brain.ai-no-te.io/blog/en/customer-support-store-and-recall-facts?ref=mastodon",
+    "ok": true,
+    "reasons": []
+  },
+  "x:en": {
+    "text": "AINS Brain lets agents recall facts with an as_of timestamp to inspect what user details were valid at a specific point in the past.\n\nAI-assisted\nhttps://dev-brain.ai-no-te.io/blog/en/customer-support-store-and-recall-facts?ref=x",
+    "ok": true,
+    "reasons": []
+  },
+  "linkedin:en": {
+    "text": "Conflicting records in support logs can cause orders to ship to old addresses. AINS Brain handles this through retain and recall operations in public beta. Calling brain.retain with occurred_at stores user statements as dated facts. When an update arrives later, the older fact moves to a superseded array rather than being deleted. When querying with brain.recall, the response provides structured fields including fact, source_text, said_at, effective_from, and why. You can also supply an as_of parameter to inspect facts valid on a specific past date.\n\nAI-assisted\nhttps://dev-brain.ai-no-te.io/blog/en/customer-support-store-and-recall-facts?ref=linkedin",
+    "ok": true,
+    "reasons": []
+  }
+}
