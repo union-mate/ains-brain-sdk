@@ -53,6 +53,8 @@ export class CostMeter {
     if (worst && cost > worst + 1e-9) this.stopped = `a call cost US$${cost.toFixed(4)}, more than its estimate of US$${worst.toFixed(4)}; no more calls today`;
     return cost;
   }
+  /** A call refused before any writing (a 4xx answer): counted as a call, billed nothing. */
+  rejected() { this.calls++; return 0; }
   toJSON() {
     return { spent_usd: Number(this.spentUsd.toFixed(6)), cap_usd: this.capUsd, calls: this.calls, tokens_in: this.tokensIn, tokens_out: this.tokensOut,
       price_in_per_m: this.inPerM, price_out_per_m: this.outPerM, stopped: this.stopped };
@@ -78,7 +80,8 @@ export function geminiWriter({ apiKey, model = DEFAULT_WRITER_MODEL, fetch = glo
         });
         text = await res.text();
       } catch (e) { throw new Error(`writing service unreachable: ${redact(String(e?.message ?? e), [apiKey])}`); }
-      if (!res.ok) throw new Error(`writing service answered ${res.status}: ${redact(text.slice(0, 300), [apiKey])}`);
+      // 4xx other than 429: the request was refused before any writing, so nothing was billed
+      if (!res.ok) throw Object.assign(new Error(`writing service answered ${res.status}: ${redact(text.slice(0, 300), [apiKey])}`), { notCharged: res.status >= 400 && res.status < 500 && res.status !== 429 });
       let body;
       try { body = JSON.parse(text); } catch { throw new Error("writing service answered with a body that is not JSON"); }
       const c = body.candidates?.[0];

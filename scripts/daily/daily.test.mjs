@@ -157,11 +157,19 @@ test("the writing service call: model from env, key in a header (never the URL),
   const fixed = geminiWriter({ apiKey: "k", model: "m", fetch, thinkingLevel: "high" });
   await fixed.generate({ system: "s", user: "u", maxOutputTokens: 9, thinkingLevel: "minimal" });
   assert.equal(JSON.parse(seen[2].init.body).generationConfig.thinkingConfig.thinkingLevel, "high");
-  for (const [task, level] of [["translate", "minimal"], ["back", "minimal"], ["score", "minimal"], ["social", "minimal"]]) {
+  for (const [task, level] of [["translate", "low"], ["back", "low"], ["score", "low"], ["social", "low"]]) {
     assert.equal(requestFor(task, { lang: "ja", source: { title: "t", description: "d", body: "b" }, text: "x", back: "y", channels: ["bluesky"], title: "t", body: "b" }).thinkingLevel, level, task);
   }
   const bad = geminiWriter({ apiKey: "k-123", model: "m", fetch: async () => new Response('{"error":"bad key k-123"}', { status: 400 }) });
   await assert.rejects(bad.generate({ system: "s", user: "u", maxOutputTokens: 10 }), (e) => /400/.test(e.message) && !e.message.includes("k-123"));
+  // a request refused before any writing (4xx) is not billed; a server error or a lost connection still counts its worst case
+  await assert.rejects(bad.generate({ system: "s", user: "u", maxOutputTokens: 10 }), (e) => e.notCharged === true);
+  const down = geminiWriter({ apiKey: "k", model: "m", fetch: async () => new Response("{}", { status: 503 }) });
+  await assert.rejects(down.generate({ system: "s", user: "u", maxOutputTokens: 10 }), (e) => !e.notCharged);
+  const busy = geminiWriter({ apiKey: "k", model: "m", fetch: async () => new Response("{}", { status: 429 }) });
+  await assert.rejects(busy.generate({ system: "s", user: "u", maxOutputTokens: 10 }), (e) => !e.notCharged);
+  const m = new CostMeter({ capUsd: 1, inPerM: 1, outPerM: 1 });
+  m.rejected(); assert.equal(m.spentUsd, 0); assert.equal(m.calls, 1);
   const cut = geminiWriter({ apiKey: "k", model: "m", fetch: async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "{" }] }, finishReason: "MAX_TOKENS" }], usageMetadata: {} }), { status: 200 }) });
   await assert.rejects(cut.generate({ system: "s", user: "u", maxOutputTokens: 10 }), /MAX_TOKENS/);
 });

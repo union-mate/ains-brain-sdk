@@ -28,8 +28,9 @@ import { loadItems, itemFile, itemText, writeIfChanged, writeJSON, readJSON, upd
 const LANG_NAME = { ja: "Japanese", "zh-Hans": "Simplified Chinese", ko: "Korean", es: "Spanish", "pt-BR": "Brazilian Portuguese", de: "German", fr: "French" };
 const MAX_OUT = { source: 8192, translate: 8192, back: 6144, score: 1024, social: 2048 };
 /** Reasoning per task: hidden reasoning is billed as output and counts against the output cap, so a translation
- *  left at the default level ran out of room (trial day 2026-12-11). DAILY_WRITER_THINKING_LEVEL overrides all. */
-const THINK = { source: "low", translate: "minimal", back: "minimal", score: "minimal", social: "minimal" };
+ *  left at the default level ran out of room (trial day 2026-12-11). "low" is the lowest this writer accepts (it refused
+ *  "minimal" with a 400). DAILY_WRITER_THINKING_LEVEL overrides all. */
+const THINK = { source: "low", translate: "low", back: "low", score: "low", social: "low" };
 const SOCIAL_LIMIT = { x: "at most 150 characters (75 for Japanese, Chinese or Korean)", bluesky: "at most 200 characters", mastodon: "at most 350 characters", threads: "at most 350 characters", linkedin: "at most 600 characters" };
 
 // ---------------------------------------------------------------- topic choice and back-translation schedule
@@ -164,7 +165,8 @@ export async function writeDay({ contentDir, date, writer, bundle, topics, meter
         meter.stopped = "the writer answered as a version whose price is not in config.mjs (PRICE_TABLE): set DAILY_PRICE_IN_PER_M and DAILY_PRICE_OUT_PER_M";
       return r.text;
     } catch (e) {
-      meter.add(e.usage ?? {}, worst); // a failed call may still have been charged: count its worst case
+      if (e.notCharged) meter.rejected(); // refused before any writing: not billed
+      else meter.add(e.usage ?? {}, worst); // a failed call may still have been charged: count its worst case
       throw e;
     } finally {
       writeJSON(costFile, { date, ...meter.toJSON() });
