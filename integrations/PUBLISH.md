@@ -1,6 +1,6 @@
 # Publishing the framework packages (owner runs these)
 
-Nothing here has been published, pushed or submitted. Built, tested and dry-run on 2026-12-10 (UTC).
+Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, latest) and PyPI `crewai-ains-brain==0.1.0b1`; both installed from the registries and checked against a live key. Steps 1 and 2 below are done; step 3 is the Vercel listing.
 
 | Package | Registry | Version | Directory |
 |---|---|---|---|
