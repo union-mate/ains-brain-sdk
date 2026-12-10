@@ -1,0 +1,41 @@
+[project]
+name = "ains-brain-openai-agents"
+version = "0.1.0b1"
+description = "OpenAI Agents SDK tools for AINS Brain: long-term memory per end user, with each fact's history."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "ains-brain>=0.1.0b1,<0.2",
+    "openai-agents>=0.2.0,<1",
+    "pydantic>=2,<3",
+]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["openai-agents", "agents-sdk", "tools", "ains", "ains-brain", "ai-memory", "agent-memory", "long-term-memory"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://brain.ai-no-te.io/?ref=openai-agents"
+Documentation = "https://dev-brain.ai-no-te.io/docs/integrations?ref=openai-agents"
+Repository = "https://github.com/union-mate/ains-brain-sdk"
+Source = "https://github.com/union-mate/ains-brain-sdk/tree/main/integrations/openai-agents"
+
+[build-system]
+requires = ["setuptools>=84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
