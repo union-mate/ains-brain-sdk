@@ -32,7 +32,8 @@ type Kind = "update" | "never_true";
  *   name: "Concierge",
  *   instructions: "Check memory before answering.",
  *   model: yourModel,
- *   tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get("userId") as string),
+ *   // MASTRA_RESOURCE_ID_KEY is set by your auth middleware; a client cannot override it.
+ *   tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get(MASTRA_RESOURCE_ID_KEY) as string),
  * });
  * ```
  */

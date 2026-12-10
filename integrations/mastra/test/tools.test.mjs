@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { AinsBrain } from "ains-brain";
 import { Agent } from "@mastra/core/agent";
-import { RequestContext } from "@mastra/core/request-context";
+import { MASTRA_RESOURCE_ID_KEY, RequestContext } from "@mastra/core/request-context";
 import { createAinsBrainTools } from "../dist/index.js";
 
 const ANSWERS = {
@@ -190,13 +190,30 @@ test("Agent.generate runs the tools for the end user in the request context, nev
       { calls: [{ name: "recall_facts", input: { query: "Where do I live?", user_id: "u-evil" } }] },
       { text: "You live in Tokyo." },
     ]),
-    tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get("userId")),
+    tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get(MASTRA_RESOURCE_ID_KEY)),
   });
   const requestContext = new RequestContext();
-  requestContext.set("userId", "u-1");
+  requestContext.set(MASTRA_RESOURCE_ID_KEY, "u-1");
   const result = await agent.generate("Where do I live?", { requestContext });
   assert.equal(result.text, "You live in Tokyo.");
   assert.deepEqual(seen.map((s) => [s.path, s.body?.user_id]), [["/v1/recall", "u-1"]]);
+});
+
+test("inside Agent.generate a failed call goes back to the model as the tool's error; the run goes on", async () => {
+  const { brain, seen } = fakeBrain();
+  let toolResult;
+  const model = scriptedModel([{ calls: [{ name: "fact_history", input: { fact_id: "fact_1" } }] }, { text: "Sorry." }]);
+  const generate = model.doGenerate;
+  model.doGenerate = async (opts) => {
+    const last = opts.prompt[opts.prompt.length - 1];
+    if (last?.role === "tool") toolResult = JSON.stringify(last.content);
+    return generate(opts);
+  };
+  const agent = new Agent({ id: "a", name: "A", instructions: "Use memory.", model, tools: createAinsBrainTools(brain, "missing-user") });
+  const result = await agent.generate("History?");
+  assert.equal(result.text, "Sorry.");
+  assert.deepEqual(seen.map((s) => s.path), ["/v1/users/missing-user/history"]);
+  assert.match(toolResult ?? "", /no route|not_found|error/i);
 });
 
 test("require() loads the package where Node can require ES modules", { skip: !process.features?.require_module && "this Node cannot require ES modules" }, async () => {

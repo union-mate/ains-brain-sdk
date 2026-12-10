@@ -99,7 +99,7 @@ class AinsBrainToolSpec(BaseToolSpec):
             client = AinsBrain(api_key=key, **({"base_url": base_url} if base_url else {}))
         self._brain = client
         self.user_id = user_id
-        self.as_user_id = as_user_id
+        self.as_user_id = as_user_id or None  # "" means no grant: never send an empty AINS-As-User header
 
     def __repr__(self) -> str:
         return f"AinsBrainToolSpec(user_id={self.user_id!r}, as_user_id={self.as_user_id!r})"

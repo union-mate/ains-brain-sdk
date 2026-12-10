@@ -47,6 +47,10 @@ class ToolsTest(unittest.TestCase):
             self.assertIs(t.params_json_schema["additionalProperties"], False)
             self.assertNotIn("user_id", t.params_json_schema["properties"])  # the model never names the end user
             self.assertNotIn("as_user_id", t.params_json_schema["properties"])
+            # strict mode refuses minLength/maxLength; the limits are enforced when the tool runs instead
+            self.assertNotIn("minLength", json.dumps(t.params_json_schema))
+            self.assertNotIn("maxLength", json.dumps(t.params_json_schema))
+            self.assertNotIn('"const"', json.dumps(t.params_json_schema))
 
     def test_user_id_and_a_key_are_required_when_the_tools_are_made(self):
         brain, _ = fake_brain()
@@ -107,6 +111,7 @@ class ToolsTest(unittest.TestCase):
         brain, seen = fake_brain()
         granted = by_name(ains_brain_tools("u-1", client=brain, as_user_id="u-2", failure_error_function=None))["correct_fact"]
         self.assertNotIn("never_true", json.dumps(granted.params_json_schema))
+        self.assertEqual(granted.params_json_schema["properties"]["kind"]["enum"], ["update"])
         self.assertNotIn("never_true", granted.description)
         with self.assertRaises(Exception):
             invoke(granted, {"fact_id": "fact_1", "kind": "never_true"})
@@ -181,6 +186,36 @@ class AgentTest(unittest.TestCase):
         self.assertEqual(result.final_output, "You live in Tokyo.")
         self.assertEqual(sorted((s["path"], s["body"]["user_id"]) for s in seen),
                          [("/v1/memories", "u-1"), ("/v1/recall", "u-1")])
+
+    def test_errors_inside_a_run_reach_the_model_or_stop_the_run_with_the_typed_cause(self):
+        from agents.exceptions import UserError
+
+        def call_history():
+            return ScriptedModel([
+                [ResponseFunctionToolCall(type="function_call", call_id="c1", name="fact_history",
+                                          arguments=json.dumps({"fact_id": "fact_1"}))],
+                [ResponseOutputMessage(id="m1", type="message", role="assistant", status="completed",
+                                       content=[ResponseOutputText(type="output_text", text="Sorry.", annotations=[])])],
+            ])
+
+        brain, _ = fake_brain()
+        quiet = Agent(name="A", model=call_history(), tools=ains_brain_tools("missing", client=brain))
+        result = Runner.run_sync(quiet, "History?")
+        outputs = [i.output for i in result.new_items if getattr(i, "type", "") == "tool_call_output_item"]
+        self.assertEqual(len(outputs), 1)
+        self.assertIn("error", str(outputs[0]).lower())
+        loud = Agent(name="A", model=call_history(),
+                     tools=ains_brain_tools("missing", client=brain, failure_error_function=None))
+        with self.assertRaises(UserError) as caught:
+            Runner.run_sync(loud, "History?")
+        self.assertIsInstance(caught.exception.__cause__, NotFoundError)
+
+    def test_an_empty_as_user_id_means_no_grant_and_no_header(self):
+        brain, seen = fake_brain()
+        t = by_name(ains_brain_tools("u-1", client=brain, as_user_id=""))
+        self.assertIn("never_true", json.dumps(t["correct_fact"].params_json_schema))
+        invoke(t["recall_facts"], {"query": "x"})
+        self.assertIsNone(seen[0]["as_user"])
 
 
 if __name__ == "__main__":

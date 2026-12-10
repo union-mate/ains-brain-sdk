@@ -11,7 +11,7 @@ Status: public beta; storing, recall, `as_of`, corrections and history are in pr
 ## Install
 
 ```bash
-pip install --pre ains-brain-openai-agents
+pip install "ains-brain-openai-agents>=0.1.0b1"
 ```
 
 Get a test key (`ainsb_test_…`, free, no card) at https://dev-brain.ai-no-te.io/?ref=openai-agents and set
@@ -37,7 +37,8 @@ print(result.final_output)
 ```
 
 `"user-123"` is your own opaque id for the end user (never an email). The tool schemas are strict; a `user_id` the
-model sends anyway is dropped. Keep the API key on your server.
+model sends anyway is dropped. Keep the API key on your server. Text and note limits are checked when a tool runs, not
+in the schema the model sees (strict mode takes no length keywords).
 
 ## Tools
 
@@ -57,7 +58,7 @@ model sends anyway is dropped. Keep the API key on your server.
 | `api_key` | `AINS_BRAIN_API_KEY` from the environment |
 | `base_url` | the client's own |
 | `client` | a new `ains_brain.AinsBrain` |
-| `failure_error_function` | the SDK's own: the model gets a fixed error message. `None` raises the `ains-brain` client's typed errors (for example `BalanceEmptyError`, `NotFoundError`) to your code. |
+| `failure_error_function` | the SDK's own: the model gets a fixed error message. `None` stops the run: `Runner` raises `agents.exceptions.UserError`, whose `__cause__` is the `ains-brain` client's typed error (for example `BalanceEmptyError`, `NotFoundError`). |
 
 ## Tests
 

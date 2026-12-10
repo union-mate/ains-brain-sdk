@@ -23,7 +23,7 @@ Test keys reach a sandbox with a demo person.
 
 ```ts
 import { Agent } from "@mastra/core/agent";
-import { RequestContext } from "@mastra/core/request-context";
+import { MASTRA_RESOURCE_ID_KEY, RequestContext } from "@mastra/core/request-context";
 import { AinsBrain } from "ains-brain";
 import { createAinsBrainTools } from "ains-brain-mastra";
 
@@ -34,18 +34,20 @@ export const concierge = new Agent({
   name: "Concierge",
   instructions: "Check memory before answering; record what the user tells you has changed.",
   model: yourModel,
-  // Your server sets userId per request; the model never chooses whose memory it uses.
-  tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get("userId") as string),
+  // Whose memory: the signed-in user your server set, never the model's choice.
+  tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get(MASTRA_RESOURCE_ID_KEY) as string),
 });
 
 const requestContext = new RequestContext();
-requestContext.set("userId", "user-123");
+requestContext.set(MASTRA_RESOURCE_ID_KEY, "user-123");
 const { text } = await concierge.generate("I moved to Tokyo. Where do I live?", { requestContext });
 ```
 
 `"user-123"` is your own opaque id for the end user (never an email). The tools act for that one end user only;
-a `user_id` the model sends is dropped. For one end user, `tools: createAinsBrainTools(brain, "user-123")` works
-too. Keep the API key on your server.
+a `user_id` the model sends is dropped. Behind Mastra's server, set `MASTRA_RESOURCE_ID_KEY` in your auth middleware
+from the signed-in user: Mastra lets it take precedence over what a client sends, which a key of your own (such as
+`"userId"`) would not. For one end user, `tools: createAinsBrainTools(brain, "user-123")` works too. Keep the API key
+on your server.
 
 ## Tools
 
@@ -62,8 +64,10 @@ too. Keep the API key on your server.
 |---|---|
 | `asUserId` | Another of your end users acting on this memory under a grant (`createAinsBrainTools(brain, owner, { asUserId })`). `correct_fact` then offers only `update`: `never_true` stays with the memory's owner. |
 
-A failed call throws the `ains-brain` client's typed errors (for example `BalanceEmptyError`, `NotFoundError`).
-Input the schema refuses comes back as Mastra's validation error, before any call.
+A failed call throws the `ains-brain` client's typed errors (for example `BalanceEmptyError`, `NotFoundError`) when
+you call a tool's `execute` yourself. Inside `agent.generate` or `agent.stream`, Mastra hands the error to the model as
+the tool's result and the run goes on, so watch the tool results (or your API usage) for an empty balance. Input the
+schema refuses comes back as Mastra's validation error, before any call.
 
 ## Tests
 

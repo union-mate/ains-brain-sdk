@@ -2,6 +2,7 @@
 import { AinsBrain } from "ains-brain";
 import { Agent } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
+import { MASTRA_RESOURCE_ID_KEY } from "@mastra/core/request-context";
 import { createAinsBrainTools, type AinsBrainTools } from "ains-brain-mastra";
 
 declare const model: MastraModelConfig;
@@ -14,5 +15,5 @@ export const perRequest = new Agent({
   name: "Per request",
   instructions: "Use memory.",
   model,
-  tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get("userId") as string),
+  tools: ({ requestContext }) => createAinsBrainTools(brain, requestContext.get(MASTRA_RESOURCE_ID_KEY) as string),
 });

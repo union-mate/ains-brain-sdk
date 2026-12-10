@@ -11,8 +11,11 @@ Status: public beta; storing, recall, `as_of`, corrections and history are in pr
 ## Install
 
 ```bash
-pip install --pre langchain-ains-brain
+pip install "langchain-ains-brain>=0.1.0b1" langchain langgraph
 ```
+
+`langchain` is for the `create_agent` example and `langgraph` for graphs; the tools themselves need only
+`langchain-core`.
 
 Get a test key (`ainsb_test_…`, free, no card) at https://dev-brain.ai-no-te.io/?ref=langchain and set
 `AINS_BRAIN_API_KEY`. Test keys reach a sandbox with a demo person.
@@ -83,7 +86,10 @@ app.invoke({"user_message": "I moved to Tokyo."}, config={"configurable": {"user
 ```
 
 The end user comes from `make_memory_nodes(user_id=...)` or from `config["configurable"]["user_id"]`, never from the
-graph state.
+graph state. On a server where clients send the run's config themselves (a hosted LangGraph server, say), set
+`user_id` there from the signed-in user in your auth handler, or make the nodes per user with `user_id=`, so that a
+client cannot name another user. A `user_message` over 32,000 bytes of UTF-8 is not stored; the node says so in
+`memory_retain_skipped`.
 
 ## Tests
 

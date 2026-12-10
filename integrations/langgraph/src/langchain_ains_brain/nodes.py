@@ -12,11 +12,15 @@ from ains_brain import AinsBrain
 from langchain_core.runnables import RunnableConfig
 
 
+_MAX_TEXT_BYTES = 32000
+
+
 class MemoryState(TypedDict, total=False):
     user_message: str
     as_of: str | None
     memory_context: str
     recalled_facts: list[dict[str, Any]]
+    memory_retain_skipped: str
 
 
 def _whose(fixed: str | None, config: RunnableConfig | None) -> str:
@@ -32,8 +36,17 @@ def make_memory_nodes(brain: AinsBrain | None = None, *, user_id: str | None = N
                       min_chars: int = 8, as_user_id: str | None = None):
     """``(recall_node, retain_node)`` for ``StateGraph.add_node``. recall_node sets ``memory_context`` (one line per fact,
     with its id, date and source sentence) and ``recalled_facts``; retain_node stores ``user_message`` when it has at
-    least ``min_chars`` characters."""
-    client = brain or AinsBrain(api_key=os.environ["AINS_BRAIN_API_KEY"])
+    least ``min_chars`` characters and at most 32,000 bytes of UTF-8 (a longer one is not stored, and the node says so
+    in ``memory_retain_skipped``)."""
+    if not 1 <= limit <= 50:
+        raise ValueError("limit must be 1 to 50.")
+    as_user_id = as_user_id or None
+    if brain is None:
+        key = os.environ.get("AINS_BRAIN_API_KEY")
+        if not key:
+            raise ValueError("No AINS Brain API key: pass brain= or set AINS_BRAIN_API_KEY.")
+        brain = AinsBrain(api_key=key)
+    client = brain
 
     def recall_node(state: MemoryState, config: RunnableConfig | None = None) -> dict[str, Any]:
         query = (state.get("user_message") or "").strip()
@@ -48,6 +61,8 @@ def make_memory_nodes(brain: AinsBrain | None = None, *, user_id: str | None = N
 
     def retain_node(state: MemoryState, config: RunnableConfig | None = None) -> dict[str, Any]:
         text = (state.get("user_message") or "").strip()
+        if len(text.encode("utf-8")) > _MAX_TEXT_BYTES:
+            return {"memory_retain_skipped": f"user_message is over {_MAX_TEXT_BYTES} bytes of UTF-8"}
         if len(text) >= min_chars:
             client.retain(_whose(user_id, config), text, as_user_id=as_user_id)
         return {}

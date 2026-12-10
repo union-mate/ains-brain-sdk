@@ -25,7 +25,7 @@ Published 2026-12-10 (UTC): npm `ains-brain-ai-sdk@0.1.0-beta.1` (tags beta, lat
 
 ```bash
 cd integrations/vercel-ai
-npm ci && npm run typecheck && npm test      # 14 tests, no network
+npm ci && npm run typecheck && npm test      # 15 tests, no network
 npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
 npm login                                    # the npm account that owns ains-brain
 npm publish --access public --tag beta
@@ -196,7 +196,7 @@ account-wide token (then replace it with a project-scoped one).
 cd integrations/langgraph
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 41 tests, no network (LangChain standard tests included)
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 43 tests, no network (LangChain standard tests included)
 rm -rf dist build src/*.egg-info && python3 -m build
 python3 -m twine check dist/*
 python3 -m twine upload dist/*
@@ -209,7 +209,7 @@ deactivate
 cd integrations/openai-agents
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 12 tests, no network
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 14 tests, no network
 rm -rf dist build src/*.egg-info && python3 -m build
 python3 -m twine check dist/*
 python3 -m twine upload dist/*
@@ -222,7 +222,7 @@ Needs Node 22.13 or later (`@mastra/core` requires it; tests ran on 22.12 with a
 
 ```bash
 cd integrations/mastra
-npm ci && npm run typecheck && npm test      # 14 tests, no network
+npm ci && npm run typecheck && npm test      # 15 tests, no network
 npm pack --dry-run                           # 5 files: LICENSE, README.md, dist/index.js, dist/index.d.ts, package.json
 npm login                                    # the npm account that owns ains-brain
 npm publish --access public --tag beta
@@ -235,7 +235,7 @@ npm dist-tag add ains-brain-mastra@0.1.0-beta.1 latest   # only if `npm view ain
 cd integrations/llamaindex
 python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install --upgrade build twine
-python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 13 tests, no network
+python3 -m pip install -e ".[test]" && python3 -m pytest tests     # 14 tests, no network
 rm -rf dist && python3 -m build
 python3 -m twine check dist/*
 python3 -m twine upload dist/*
@@ -248,11 +248,14 @@ From a fresh venv (or an empty npm folder), install from the registry and run th
 test key:
 
 ```bash
-pip install --pre langchain-ains-brain==0.1.0b1 langchain           # then the README's create_agent example
-pip install --pre ains-brain-openai-agents==0.1.0b1                 # then the README's Runner example
-pip install --pre llama-index-tools-ains-brain==0.1.0b1             # then the README's FunctionAgent example
+pip install "langchain-ains-brain==0.1.0b1" langchain langgraph     # then the README's create_agent example
+pip install "ains-brain-openai-agents==0.1.0b1"                     # then the README's Runner example
+pip install "llama-index-tools-ains-brain==0.1.0b1"                 # then the README's FunctionAgent example
 npm install ains-brain ains-brain-mastra@beta @mastra/core zod       # then the README's Agent example
 ```
+
+The OpenAI Agents run matters most: its tools are strict, and the offline tests use a scripted model, so only a live
+call shows that the API accepts the schemas (lengths are left out of them on purpose; `kind` uses `enum`).
 
 Then update `dev-brain.ai-no-te.io/docs/integrations` (console repo, `site/docs/integrations.mdx`): one tab per
 package with its install line and example, so the listings can point at our own docs.

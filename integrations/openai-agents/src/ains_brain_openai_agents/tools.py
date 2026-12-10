@@ -60,14 +60,29 @@ def _out(answer: dict) -> str:
     return json.dumps(answer, ensure_ascii=False)
 
 
+def _strict_safe(schema: Any) -> Any:
+    """The schema the model sees, in the keywords strict mode accepts: no minLength/maxLength, enum for const. The
+    length and byte limits stay enforced when the tool runs (the arguments are validated against the full types)."""
+    if isinstance(schema, dict):
+        out = {k: _strict_safe(v) for k, v in schema.items() if k not in ("minLength", "maxLength")}
+        if "const" in out:
+            out["enum"] = [out.pop("const")]
+        return out
+    if isinstance(schema, list):
+        return [_strict_safe(v) for v in schema]
+    return schema
+
+
 def ains_brain_tools(user_id: str, *, client: AinsBrain | None = None, api_key: str | None = None,
                      base_url: str | None = None, as_user_id: str | None = None,
                      failure_error_function: Any = _DEFAULT) -> list[FunctionTool]:
     """The four tools for one end user: recall_facts, remember_fact, correct_fact, fact_history.
 
     ``failure_error_function``: left out, the SDK's default answers the model with a fixed error message; ``None``
-    raises the ``ains-brain`` client's typed errors (for example ``BalanceEmptyError``) to your code instead.
+    stops the run instead: ``Runner`` raises ``agents.exceptions.UserError`` whose ``__cause__`` is the ``ains-brain``
+    client's typed error (for example ``BalanceEmptyError``).
     """
+    as_user_id = as_user_id or None
     if not user_id:
         raise ValueError("user_id is required: the opaque id of the end user whose memory the tools use.")
     if client is None:
@@ -101,4 +116,7 @@ def ains_brain_tools(user_id: str, *, client: AinsBrain | None = None, api_key: 
     def fact_history(fact_id: FactId) -> str:
         return _out(brain.history(user_id, fact_id, as_user_id=as_user_id))
 
-    return [recall_facts, remember_fact, correct_fact, fact_history]
+    tools = [recall_facts, remember_fact, correct_fact, fact_history]
+    for t in tools:
+        t.params_json_schema = _strict_safe(t.params_json_schema)
+    return tools

@@ -75,6 +75,11 @@ class _AinsBrainTool(BaseTool):
     client: Any = Field(default=None, exclude=True, repr=False, description="An ains_brain.AinsBrain to use")
     _client: AinsBrain | None = PrivateAttr(default=None)
 
+    @field_validator("as_user_id")
+    @classmethod
+    def _no_empty_grant(cls, v: str | None) -> str | None:
+        return v or None  # "" means no grant: never send an empty AINS-As-User header
+
     def _brain(self) -> AinsBrain:
         if self.client is not None:
             return self.client

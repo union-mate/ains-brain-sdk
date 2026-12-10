@@ -239,8 +239,28 @@ class LangGraphTest(unittest.TestCase):
         self.assertEqual(seen[0]["body"], {"user_id": "u-1", "query": "Where do I live?", "as_of": "2026-01-01T00:00:00Z",
                                            "limit": 3})
         retain_node({"user_message": "ok"})  # under 8 characters: not stored
+        self.assertIn("32000", retain_node({"user_message": "日" * 10_700})["memory_retain_skipped"])  # 32,100 bytes
         self.assertEqual(recall_node({"user_message": "  "}), {"recalled_facts": [], "memory_context": ""})
         self.assertEqual(len(seen), 1)
+
+    def test_memory_node_settings_are_checked_when_made(self):
+        brain, _ = fake_brain()
+        with self.assertRaisesRegex(ValueError, "limit"):
+            make_memory_nodes(brain, limit=0)
+        old = os.environ.pop("AINS_BRAIN_API_KEY", None)
+        try:
+            with self.assertRaisesRegex(ValueError, "AINS_BRAIN_API_KEY"):
+                make_memory_nodes()
+        finally:
+            if old is not None:
+                os.environ["AINS_BRAIN_API_KEY"] = old
+
+    def test_an_empty_as_user_id_means_no_grant_and_no_header(self):
+        brain, seen = fake_brain()
+        recall, _r, correct, _h = ains_brain_tools(user_id="u-1", client=brain, as_user_id="")
+        self.assertIn("never_true", correct.description)
+        recall.invoke({"query": "x"})
+        self.assertIsNone(seen[0]["as_user"])
 
 
 class AgentTest(unittest.TestCase):

@@ -148,6 +148,13 @@ class ToolSpecTest(unittest.TestCase):
         with self.assertRaises(NotFoundError):
             tools(AinsBrainToolSpec("missing", client=brain))["fact_history"].call(fact_id="fact_1")
 
+    def test_an_empty_as_user_id_means_no_grant_and_no_header(self):
+        brain, seen = fake_brain()
+        t = tools(AinsBrainToolSpec("u-1", client=brain, as_user_id=""))
+        self.assertIn("never_true", t["correct_fact"].metadata.description)
+        t["recall_facts"].call(query="x")
+        self.assertIsNone(seen[0]["as_user"])
+
 
 class AgentTest(unittest.TestCase):
     def test_a_function_agent_runs_the_tools_for_the_bound_user_only(self):

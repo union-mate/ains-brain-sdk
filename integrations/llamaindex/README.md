@@ -11,7 +11,7 @@ Status: public beta; storing, recall, `as_of`, corrections and history are in pr
 ## Install
 
 ```bash
-pip install --pre llama-index-tools-ains-brain
+pip install "llama-index-tools-ains-brain>=0.1.0b1"
 ```
 
 Get a test key (`ainsb_test_…`, free, no card) at https://dev-brain.ai-no-te.io/?ref=llamaindex and set
