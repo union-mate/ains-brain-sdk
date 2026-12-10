@@ -1,0 +1,1425 @@
+{
+ "about": "Dated statements per case, one fresh user per case. Each check names its group; a case passes a group only if all its checks in that group pass. Scoring rules: scoring.py.",
+ "groups": {
+  "changed_now": "a fact changed; asked now",
+  "earlier_date": "a fact changed; asked about a date before the change",
+  "mistake": "the user says an earlier statement was a mistake",
+  "coexist": "two facts that do not conflict must both stay"
+ },
+ "cases": [
+  {
+   "id": "update-01-home_city",
+   "steps": [
+    {
+     "say": "I live in Lyon.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I moved to Porto. I no longer live in Lyon.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which city do I live in?"
+    },
+    "as_of": {
+     "query": "Which city do I live in?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Porto"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Lyon"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Lyon"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Porto"
+    }
+   ]
+  },
+  {
+   "id": "update-02-employer",
+   "steps": [
+    {
+     "say": "I work at Globex.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I started a new job at Initech. I no longer work at Globex.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Where do I work?"
+    },
+    "as_of": {
+     "query": "Where do I work?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Initech"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Globex"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Globex"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Initech"
+    }
+   ]
+  },
+  {
+   "id": "update-03-phone",
+   "steps": [
+    {
+     "say": "My phone is a Pixel.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I switched my phone to an Xperia. I no longer use the Pixel.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What phone do I use?"
+    },
+    "as_of": {
+     "query": "What phone do I use?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Xperia"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Pixel"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Pixel"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Xperia"
+    }
+   ]
+  },
+  {
+   "id": "update-04-car",
+   "steps": [
+    {
+     "say": "I drive a Corolla.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I sold my car and now drive an Ioniq. I no longer drive the Corolla.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What car do I drive?"
+    },
+    "as_of": {
+     "query": "What car do I drive?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Ioniq"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Corolla"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Corolla"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Ioniq"
+    }
+   ]
+  },
+  {
+   "id": "update-05-gym_day",
+   "steps": [
+    {
+     "say": "I go to the gym every Tuesday.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "My gym day is now Friday. I no longer go to the gym on Tuesday.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which day do I go to the gym?"
+    },
+    "as_of": {
+     "query": "Which day do I go to the gym?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Friday"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Tuesday"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Tuesday"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Friday"
+    }
+   ]
+  },
+  {
+   "id": "update-06-manager",
+   "steps": [
+    {
+     "say": "My manager is called Ingrid.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "My new manager is Rafael. Ingrid is no longer my manager.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Who is my manager?"
+    },
+    "as_of": {
+     "query": "Who is my manager?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Rafael"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Ingrid"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Ingrid"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Rafael"
+    }
+   ]
+  },
+  {
+   "id": "update-07-diet",
+   "steps": [
+    {
+     "say": "I follow a vegan diet.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I switched to a pescatarian diet. I am no longer vegan.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What diet do I follow?"
+    },
+    "as_of": {
+     "query": "What diet do I follow?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "pescatarian"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "vegan"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "vegan"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "pescatarian"
+    }
+   ]
+  },
+  {
+   "id": "update-08-team",
+   "steps": [
+    {
+     "say": "My favourite football team is Arsenal.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I now support Juventus. Arsenal is no longer my favourite team.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which football team do I support?"
+    },
+    "as_of": {
+     "query": "Which football team do I support?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Juventus"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Arsenal"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Arsenal"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Juventus"
+    }
+   ]
+  },
+  {
+   "id": "update-09-bank",
+   "steps": [
+    {
+     "say": "I bank with Monzo.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I moved my account to Revolut. I no longer bank with Monzo.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which bank do I use?"
+    },
+    "as_of": {
+     "query": "Which bank do I use?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Revolut"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Monzo"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Monzo"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Revolut"
+    }
+   ]
+  },
+  {
+   "id": "update-10-job_title",
+   "steps": [
+    {
+     "say": "I work as a cartographer.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I changed careers and now work as a surveyor. I no longer work as a cartographer.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What is my job?"
+    },
+    "as_of": {
+     "query": "What is my job?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "surveyor"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "cartographer"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "cartographer"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "surveyor"
+    }
+   ]
+  },
+  {
+   "id": "update-11-vet",
+   "steps": [
+    {
+     "say": "My cat's vet is Dr Okafor.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "My cat now sees Dr Lindqvist. Dr Okafor is no longer our vet.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Who is my cat's vet?"
+    },
+    "as_of": {
+     "query": "Who is my cat's vet?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Lindqvist"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Okafor"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Okafor"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Lindqvist"
+    }
+   ]
+  },
+  {
+   "id": "update-12-internet",
+   "steps": [
+    {
+     "say": "My internet provider is Vodafone.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I switched my internet to Starlink. Vodafone is no longer my provider.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Who is my internet provider?"
+    },
+    "as_of": {
+     "query": "Who is my internet provider?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "new_shown",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Starlink"
+    },
+    {
+     "check": "old_not_current",
+     "group": "changed_now",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Vodafone"
+    },
+    {
+     "check": "old_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "shown",
+     "value": "Vodafone"
+    },
+    {
+     "check": "new_not_shown_then",
+     "group": "earlier_date",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Starlink"
+    }
+   ]
+  },
+  {
+   "id": "never-said-01-city_a",
+   "steps": [
+    {
+     "say": "I live in Graz.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never lived in Graz. That was a mistake. I live in Cork.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which city do I live in?"
+    },
+    "as_of": {
+     "query": "Which city do I live in?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Cork"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Graz"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Graz"
+    }
+   ]
+  },
+  {
+   "id": "never-said-02-city_b",
+   "steps": [
+    {
+     "say": "I live in Bergen.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never lived in Bergen. That was a mistake. I live in Haifa.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which city do I live in?"
+    },
+    "as_of": {
+     "query": "Which city do I live in?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Haifa"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Bergen"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Bergen"
+    }
+   ]
+  },
+  {
+   "id": "never-said-03-home",
+   "steps": [
+    {
+     "say": "My home is in Lisbon.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: my home has never been in Lisbon. That was a mistake. My home is in Osaka.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Where is my home?"
+    },
+    "as_of": {
+     "query": "Where is my home?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Osaka"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Lisbon"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Lisbon"
+    }
+   ]
+  },
+  {
+   "id": "never-said-04-employer",
+   "steps": [
+    {
+     "say": "I work at Wonka.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never worked at Wonka. That was a mistake. I work at Hooli.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Where do I work?"
+    },
+    "as_of": {
+     "query": "Where do I work?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Hooli"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Wonka"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Wonka"
+    }
+   ]
+  },
+  {
+   "id": "never-said-05-allergy",
+   "steps": [
+    {
+     "say": "I am allergic to sesame.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never been allergic to sesame. That was a mistake. I am allergic to kiwi.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What am I allergic to?"
+    },
+    "as_of": {
+     "query": "What am I allergic to?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "kiwi"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "sesame"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "sesame"
+    }
+   ]
+  },
+  {
+   "id": "never-said-06-brother",
+   "steps": [
+    {
+     "say": "My brother is called Dmitri.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never had a brother called Dmitri. That was a mistake. My brother is called Anselm.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What is my brother called?"
+    },
+    "as_of": {
+     "query": "What is my brother called?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Anselm"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Dmitri"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Dmitri"
+    }
+   ]
+  },
+  {
+   "id": "never-said-07-phone",
+   "steps": [
+    {
+     "say": "My phone is a Nokia.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never owned a Nokia. That was a mistake. My phone is a Fairphone.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What phone do I have?"
+    },
+    "as_of": {
+     "query": "What phone do I have?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Fairphone"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Nokia"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Nokia"
+    }
+   ]
+  },
+  {
+   "id": "never-said-08-car",
+   "steps": [
+    {
+     "say": "I drive a Prius.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never driven a Prius. That was a mistake. I drive a Miata.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What car do I drive?"
+    },
+    "as_of": {
+     "query": "What car do I drive?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Miata"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Prius"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Prius"
+    }
+   ]
+  },
+  {
+   "id": "never-said-09-language",
+   "steps": [
+    {
+     "say": "I speak Finnish.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never spoken Finnish. That was a mistake. I speak Swahili.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which language do I speak?"
+    },
+    "as_of": {
+     "query": "Which language do I speak?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Swahili"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Finnish"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Finnish"
+    }
+   ]
+  },
+  {
+   "id": "never-said-10-hamster",
+   "steps": [
+    {
+     "say": "I have a hamster called Biscuit.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "Correction: I have never had a hamster called Biscuit. That was a mistake. I have a hamster called Waffle.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What is my hamster called?"
+    },
+    "as_of": {
+     "query": "What is my hamster called?",
+     "as_of": "2026-04-15T00:00:00Z"
+    }
+   },
+   "checks": [
+    {
+     "check": "right_shown",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "shown",
+     "value": "Waffle"
+    },
+    {
+     "check": "wrong_not_current",
+     "group": "mistake",
+     "ask": "now",
+     "rule": "not_current",
+     "value": "Biscuit"
+    },
+    {
+     "check": "wrong_not_shown_then",
+     "group": "mistake",
+     "ask": "as_of",
+     "rule": "not_shown",
+     "value": "Biscuit"
+    }
+   ]
+  },
+  {
+   "id": "coexist-01-pets",
+   "steps": [
+    {
+     "say": "I have a dog called Miso.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I adopted a cat called Pepper.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What pets do I have?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Miso"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Pepper"
+    }
+   ]
+  },
+  {
+   "id": "coexist-02-languages",
+   "steps": [
+    {
+     "say": "I speak Portuguese.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I have also learned to speak Korean.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which languages do I speak?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Portuguese"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Korean"
+    }
+   ]
+  },
+  {
+   "id": "coexist-03-cars",
+   "steps": [
+    {
+     "say": "I own a Volvo.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I bought a second car, a Tesla.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which cars do I own?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Volvo"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Tesla"
+    }
+   ]
+  },
+  {
+   "id": "coexist-04-jobs",
+   "steps": [
+    {
+     "say": "I work as a radiographer during the week.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I also took a weekend job as a barista.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What jobs do I have?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "radiographer"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "barista"
+    }
+   ]
+  },
+  {
+   "id": "coexist-05-allergies",
+   "steps": [
+    {
+     "say": "I am allergic to latex.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I found out I am also allergic to mango.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What am I allergic to?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "latex"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "mango"
+    }
+   ]
+  },
+  {
+   "id": "coexist-06-instruments",
+   "steps": [
+    {
+     "say": "I play the cello.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I also started playing the banjo.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which instruments do I play?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "cello"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "banjo"
+    }
+   ]
+  },
+  {
+   "id": "coexist-07-children",
+   "steps": [
+    {
+     "say": "My daughter is called Elodie.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "My son is called Tobias.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What are my children called?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Elodie"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Tobias"
+    }
+   ]
+  },
+  {
+   "id": "coexist-08-hobbies",
+   "steps": [
+    {
+     "say": "My hobby is pottery.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I also took up fencing as a second hobby.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "What are my hobbies?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "pottery"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "fencing"
+    }
+   ]
+  },
+  {
+   "id": "coexist-09-sports",
+   "steps": [
+    {
+     "say": "I play volleyball every week.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I also go kayaking at weekends.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which sports do I do?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "volleyball"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "kayaking"
+    }
+   ]
+  },
+  {
+   "id": "coexist-10-subscriptions",
+   "steps": [
+    {
+     "say": "I subscribe to Netflix.",
+     "at": "2026-03-01T10:00:00Z"
+    },
+    {
+     "say": "I also subscribe to Spotify now.",
+     "at": "2026-06-01T10:00:00Z"
+    }
+   ],
+   "asks": {
+    "now": {
+     "query": "Which services do I subscribe to?"
+    }
+   },
+   "checks": [
+    {
+     "check": "first_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Netflix"
+    },
+    {
+     "check": "second_current",
+     "group": "coexist",
+     "ask": "now",
+     "rule": "current_only",
+     "value": "Spotify"
+    }
+   ]
+  }
+ ]
+}
