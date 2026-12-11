@@ -138,7 +138,7 @@ writing service's current list prices that is about US$0.10 to US$0.15 a day in 
 from 2027-01-01, when those prices double (about US$3 to US$9 a month), plus any thinking tokens. The code estimates
 high (input tokens as half the bytes; output at each call's cap plus 4,096 thinking tokens; prices per writer id from
 `PRICE_TABLE` in `scripts/daily/config.mjs`, at the 2027 list prices) and stops before a call that could pass
-**US$0.50 for the day**. `cost.json` keeps the day's total and is committed even after a failed write, so a rerun
+**US$1.00 for the day**. `cost.json` keeps the day's total and is committed even after a failed write, so a rerun
 cannot pass it either. A writer id with no price in the table needs `DAILY_PRICE_IN_PER_M` and `DAILY_PRICE_OUT_PER_M`
 (US$ per million tokens) or the run will not start; an answer from a version with no price, or a call that costs more
 than its estimate, stops the day. X costs about US$0.20 per post with a link (about US$9 a month at its cap of 10 a week); Hashnode Pro is US$5 a

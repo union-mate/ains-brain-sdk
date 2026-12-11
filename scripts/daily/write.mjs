@@ -10,7 +10,7 @@
  * (optional), DAILY_PRICE_IN_PER_M / DAILY_PRICE_OUT_PER_M (US$ per million tokens; needed when the writer id has no
  * price in config.mjs PRICE_TABLE), TODAY,
  * CONTENT_DIR, DRY_RUN=1, DAILY_WRITER=fake (offline; only with a CONTENT_DIR outside this repository's content/).
- * A run never spends more than US$0.50 a day (cost.json keeps the day's total across reruns).
+ * A run never spends more than US$1.00 a day (cost.json keeps the day's total across reruns).
  */
 import { join, resolve } from "node:path";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

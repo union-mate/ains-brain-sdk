@@ -23,9 +23,9 @@ export const MATRIX = {
   qiita: { ja: 3 },
   hatena: { ja: 2 },
   cnblogs: { "zh-Hans": 2 },
-  bluesky: { en: 4, ja: 2 },
+  bluesky: { en: 7, ja: 7 },
   mastodon: { en: 3, de: 2, fr: 1 },
-  x: { en: 5, ja: 3, ko: 2 },
+  x: { en: 7, ja: 7, ko: 2 },
   threads: { ja: 2, ko: 3, es: 2, "pt-BR": 2 },
   linkedin: { en: 3, de: 1, fr: 1 },
 };
@@ -34,7 +34,7 @@ export const SOCIAL = ["bluesky", "mastodon", "x", "threads", "linkedin"];
 export const PASTE = { juejin: "zh-Hans", csdn: "zh-Hans", velog: "ko" };
 
 /** The writer's daily spending limit, in US dollars (hard stop). */
-export const DAILY_CAP_USD = 0.5;
+export const DAILY_CAP_USD = 1;
 /** Prices for the running estimate, US$ per million tokens, per writer id (first match wins), set at the higher
  *  list price that starts 2027-01-01 so the estimate errs high. An id not listed needs DAILY_PRICE_IN_PER_M and
  *  DAILY_PRICE_OUT_PER_M, or the run refuses to start; an answer from a version not listed stops the day. */
