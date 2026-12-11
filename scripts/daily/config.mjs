@@ -34,7 +34,7 @@ export const SOCIAL = ["bluesky", "mastodon", "x", "threads", "linkedin"];
 export const PASTE = { juejin: "zh-Hans", csdn: "zh-Hans", velog: "ko" };
 
 /** The writer's daily spending limit, in US dollars (hard stop). */
-export const DAILY_CAP_USD = 0.5;
+export const DAILY_CAP_USD = 1;
 /** Prices for the running estimate, US$ per million tokens, per writer id (first match wins), set at the higher
  *  list price that starts 2027-01-01 so the estimate errs high. An id not listed needs DAILY_PRICE_IN_PER_M and
  *  DAILY_PRICE_OUT_PER_M, or the run refuses to start; an answer from a version not listed stops the day. */
