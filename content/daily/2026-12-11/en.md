@@ -9,7 +9,7 @@ index: true
 publish: true
 checks: {"pass":true,"results":{"front_matter":"pass","banned":"pass","language_claims":"pass","facts":"pass","code":"pass","links":"pass","length":"pass","structure":"pass","back_translation":"pass","gate":"pass"},"reasons":[]}
 back_translation: {"checked":false,"required":false,"reason":"source article"}
-published: {}
+published: {"devto":{"url":"https://dev.to/union_mate/customer-support-memory-retain-and-recall-dated-facts-4n0c","at":"2026-12-11"}}
 ---
 
 ## A delivery address problem
