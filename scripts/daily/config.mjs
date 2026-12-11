@@ -23,9 +23,9 @@ export const MATRIX = {
   qiita: { ja: 3 },
   hatena: { ja: 2 },
   cnblogs: { "zh-Hans": 2 },
-  bluesky: { en: 4, ja: 2 },
+  bluesky: { en: 7, ja: 7 },
   mastodon: { en: 3, de: 2, fr: 1 },
-  x: { en: 5, ja: 3, ko: 2 },
+  x: { en: 7, ja: 7, ko: 2 },
   threads: { ja: 2, ko: 3, es: 2, "pt-BR": 2 },
   linkedin: { en: 3, de: 1, fr: 1 },
 };
