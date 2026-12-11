@@ -8,7 +8,7 @@ topic: "support-agent-store-recall"
 source: "en"
 index: false
 publish: false
-checks: {"pass":false,"results":{"front_matter":"pass","banned":"pass","language_claims":"pass","facts":"pass","code":"pass","links":"pass","length":"pass","structure":"pass","back_translation":"fail","gate":"fail"},"reasons":["back_translation: meaning did not match the source (score 0.95)","gate: language gate: zh-Hans is pending (it needs a passed production check)"]}
+checks: {"pass":false,"results":{"front_matter":"pass","banned":"pass","language_claims":"pass","facts":"pass","code":"pass","links":"pass","length":"pass","structure":"pass","back_translation":"fail","gate":"pass"},"reasons":["back_translation: meaning did not match the source (score 0.95)"]}
 back_translation: {"checked":true,"required":true,"pass":false,"score":0.95,"on":"2026-12-11","differences":["Comments inside the TypeScript code sample in BACK are translated into Chinese instead of remaining in English."]}
 published: {}
 ---
