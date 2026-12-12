@@ -21,7 +21,7 @@ on:
       task:
         description: "What to run"
         type: choice
-        options: [daily, language-check]
+        options: [daily, language-check, check-keys]
         default: daily
       dry_run:
         description: "Dry run: show what would be written and posted; call, post and change nothing"
@@ -195,3 +195,44 @@ jobs:
           git commit -m "content: production language check [skip ci]"
           git pull --rebase origin daily-content
           git push origin "HEAD:daily-content" || { echo "::error::daily-content refused the language state commit."; exit 1; }
+
+  check-keys:
+    # Signs in to every channel whose key is set and reads its recent posts; posts nothing, changes nothing.
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'check-keys'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check channel keys (read-only)
+        env:
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+          QIITA_TOKEN: ${{ secrets.QIITA_TOKEN }}
+          HATENA_ID: ${{ secrets.HATENA_ID }}
+          HATENA_BLOG_ID: ${{ secrets.HATENA_BLOG_ID }}
+          HATENA_API_KEY: ${{ secrets.HATENA_API_KEY }}
+          CNBLOGS_USER: ${{ secrets.CNBLOGS_USER }}
+          CNBLOGS_TOKEN: ${{ secrets.CNBLOGS_TOKEN }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          BSKY_HANDLE_JA: ${{ secrets.BSKY_HANDLE_JA }}
+          BSKY_APP_PASSWORD_JA: ${{ secrets.BSKY_APP_PASSWORD_JA }}
+          MASTODON_URL: ${{ secrets.MASTODON_URL }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_SECRET: ${{ secrets.X_ACCESS_SECRET }}
+          X_ACCESS_TOKEN_JA: ${{ secrets.X_ACCESS_TOKEN_JA }}
+          X_ACCESS_SECRET_JA: ${{ secrets.X_ACCESS_SECRET_JA }}
+          X_ACCESS_TOKEN_KO: ${{ secrets.X_ACCESS_TOKEN_KO }}
+          X_ACCESS_SECRET_KO: ${{ secrets.X_ACCESS_SECRET_KO }}
+          THREADS_TOKEN: ${{ secrets.THREADS_TOKEN }}
+          LINKEDIN_TOKEN: ${{ secrets.LINKEDIN_TOKEN }}
+          LINKEDIN_PERSON_ID: ${{ secrets.LINKEDIN_PERSON_ID }}
+          LINKEDIN_VERSION: ${{ vars.LINKEDIN_VERSION }}
+          HASHNODE_ENABLED: ${{ vars.HASHNODE_ENABLED }}
+          HASHNODE_PAT: ${{ secrets.HASHNODE_PAT }}
+          HASHNODE_PUBLICATION_ID: ${{ secrets.HASHNODE_PUBLICATION_ID }}
+        run: node scripts/daily/check-keys.mjs
