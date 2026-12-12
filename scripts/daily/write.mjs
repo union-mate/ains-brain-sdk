@@ -91,6 +91,15 @@ const RULES = (slug) => `Rules (a program checks every one; an article that brea
 6. Links: only ${SITE}/... and nothing else.
 7. Where FACTS says a feature is "preview", say it is in preview. The service is in public beta.`;
 
+/** An article without its fenced code blocks: the back-translation compares prose only (the code check covers code,
+ *  and a translation may translate code comments). */
+export const proseOnly = (md) => String(md).replace(/```[\s\S]*?```/g, "").replace(/\n{3,}/g, "\n\n").trim();
+
+/** The problems a repair is told about: a too-short article gets a concrete word target above the floor. */
+export function repairProblems(problems) {
+  return problems.map((p) => /^length: too short/.test(p) ? `${p}. Add substance (an example, a pitfall, a step) until the prose (code not counted) is about 700 words` : p);
+}
+
 export function requestFor(task, input) {
   if (task === "source" || task === "repair_source") {
     const facts = Object.fromEntries(input.topic.facts.map((r) => [r, input.bundle.resolve(r)]));
@@ -108,7 +117,7 @@ export function requestFor(task, input) {
   if (task === "back") return { system: "Translate this developer article into English, sentence by sentence, as literally as reads naturally. Keep code blocks as they are. Answer with the English text only.", user: input.text, maxOutputTokens: MAX_OUT.back, json: false, thinkingLevel: THINK.back };
   if (task === "score") {
     return {
-      system: 'Compare two English developer articles: SOURCE and BACK (a translation of SOURCE translated back). Do they say the same things: the same facts, numbers, steps, warnings and code? Wording may differ. Answer with JSON only: {"score": number from 0 to 1, "same_meaning": boolean, "differences": [at most 3 short strings]}. same_meaning is false if any fact, number, step or code differs or is missing.',
+      system: 'Compare two English developer articles: SOURCE and BACK (a translation of SOURCE translated back). Do they say the same things: the same facts, numbers, steps and warnings? Code blocks are left out of both. Wording may differ. Answer with JSON only: {"score": number from 0 to 1, "same_meaning": boolean, "differences": [at most 3 short strings]}. same_meaning is false if any fact, number or step differs or is missing.',
       user: `SOURCE:\n${input.source}\n\nBACK:\n${input.back}`, maxOutputTokens: MAX_OUT.score, json: true, thinkingLevel: THINK.score,
     };
   }
@@ -188,9 +197,15 @@ export async function writeDay({ contentDir, date, writer, bundle, topics, meter
         meta: { title: one(d.title), description: one(d.description), slug, lang: "en", date, topic: topic.id, index: false, publish: false, checks: {}, back_translation: { checked: false, required: false, reason: "source article" }, published: {} } });
       let it = build(draft);
       const c = checkItem(it, { bundle, languageState: { languages: { en: { state: "passed" } } } });
-      if (!c.pass) {
-        log(`${date} en: first draft failed ${c.reasons.length} checks; one repair`);
-        try { const fixed = build(parseJSON(await ask("repair_source", { topic, bundle, date, draft, problems: c.reasons }), "article")); if (checkItem(fixed, { bundle, languageState: { languages: { en: { state: "passed" } } } }).reasons.length < c.reasons.length) it = fixed; } catch (e) { if (e instanceof CostCapError) throw e; log(`${date} en: repair failed (${e.message})`); }
+      const enCtx = { bundle, languageState: { languages: { en: { state: "passed" } } } };
+      let reasons = c.reasons, cur = draft;
+      for (let round = 1; reasons.length && round <= 2; round++) {
+        log(`${date} en: draft failed ${reasons.length} checks; repair ${round} of 2`);
+        try {
+          const d2 = parseJSON(await ask("repair_source", { topic, bundle, date, draft: cur, problems: repairProblems(reasons) }), "article");
+          const fixed = build(d2), r2 = checkItem(fixed, enCtx).reasons;
+          if (r2.length < reasons.length || (r2.length === reasons.length && r2.join() !== reasons.join())) { it = fixed; cur = d2; reasons = r2; }
+        } catch (e) { if (e instanceof CostCapError) throw e; log(`${date} en: repair failed (${e.message})`); }
       }
       writeIfChanged(it.file, itemText(it.meta, it.body));
       all.push(it); en = it; result.written.push("en");
@@ -227,8 +242,8 @@ export async function writeDay({ contentDir, date, writer, bundle, topics, meter
   // 3. back-translation checks that are due
   if (!meter.stopped) for (const it of day().filter((i) => i.lang !== "en" && i.meta.back_translation?.required && !i.meta.back_translation?.checked)) {
     try {
-      const back = await ask("back", { lang: it.lang, text: it.body });
-      const s = parseJSON(await ask("score", { source: en.body, back }), "score");
+      const back = await ask("back", { lang: it.lang, text: proseOnly(it.body) });
+      const s = parseJSON(await ask("score", { source: proseOnly(en.body), back }), "score");
       const score = Number(s.score);
       const pass = Boolean(s.same_meaning) && Number.isFinite(score) && score >= BACK_PASS_SCORE;
       updateItem(it, { back_translation: { checked: true, required: true, pass, score: Number.isFinite(score) ? score : null, on: date, differences: (s.differences ?? []).slice(0, 3).map((d) => one(d).slice(0, 160)) } });
