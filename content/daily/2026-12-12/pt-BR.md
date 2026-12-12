@@ -10,7 +10,7 @@ index: false
 publish: true
 checks: {"pass":true,"results":{"front_matter":"pass","banned":"pass","language_claims":"pass","facts":"pass","code":"pass","links":"pass","length":"pass","structure":"pass","back_translation":"pass","gate":"pass"},"reasons":[]}
 back_translation: {"checked":true,"required":true,"pass":true,"score":1,"on":"2026-12-12","differences":[]}
-published: {}
+published: {"devto":{"url":"https://dev.to/union_mate/recuperando-o-progresso-anterior-do-aluno-com-chaves-de-teste-no-ains-brain-ea3","at":"2026-12-12"}}
 ---
 
 ## Uma Lição sobre Mudança de Tópicos
